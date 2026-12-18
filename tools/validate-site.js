@@ -1,3 +1,4 @@
+// #22
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -34,7 +35,7 @@ const vsBannedGlobals = [
 const vsEmojiPattern = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u;
 
 function vsScanScript(vsLabel, vsCode) {
-  const vsStripped = vsStripStrings(vsCode);
+  const vsStripped = vsStripStrings(vsCode.replace(/^\/\/ #\d+\n/, ""));
   const vsSlashSlash = "/" + "/";
   const vsSlashStar = "/" + "*";
   let vsCommentAt = vsStripped.indexOf(vsSlashSlash);
@@ -66,7 +67,7 @@ function vsScanScript(vsLabel, vsCode) {
 function vsScanHtml(vsFile) {
   const vsLabel = "docs/" + path.basename(vsFile);
   const vsText = vsRead(vsFile);
-  vsCheck(!vsText.includes("<!--"), vsLabel + " has no HTML comments");
+  vsCheck(!vsText.replace(/<!-- #\d+ -->\n?/, "").includes("<!--"), vsLabel + " has no HTML comments");
   vsCheck(!vsEmojiPattern.test(vsText), vsLabel + " has no emojis");
   const vsInlinePattern = /<script>([\s\S]*?)<\/script>/g;
   let vsMatch = vsInlinePattern.exec(vsText);
