@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P10 Raft Consensus Simulator - Demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; --gold:#f0b429; --pink:#e05d8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.88em; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin:16px 0; }
+  .status { font-size:1rem; font-weight:600; min-height:1.4em; }
+  button.action { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:.95rem; cursor:pointer; margin:4px 6px 4px 0; }
+  button.action:hover { border-color: var(--accent); }
+  input, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; margin:4px 6px 4px 0; }
+  label { color:var(--muted); font-size:.9rem; margin-right:4px; }
+  .muted { color: var(--muted); }
+  .rc-cluster { display:flex; gap:12px; flex-wrap:wrap; }
+  .rc-node { flex:1 1 150px; border:1px solid var(--border); border-radius:12px; padding:12px; background:#0d1117; }
+  .rc-node h3 { margin:0 0 4px; font-size:1rem; }
+  .rc-role { font-weight:700; }
+  .rc-leader { border-color:var(--gold); }
+  .rc-leader .rc-role { color:var(--gold); }
+  .rc-candidate .rc-role { color:var(--pink); }
+  .rc-follower .rc-role { color:var(--accent); }
+  .rc-crashed { opacity:.45; }
+  .rc-crashed .rc-role { color:var(--muted); }
+  .rc-log { font-family:ui-monospace, monospace; font-size:.78rem; color:var(--muted); word-break:break-all; min-height:2.4em; }
+  .rc-log .rc-committed { color:var(--green); font-weight:700; }
+  .jrv-badge { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 16px; margin:14px 0 0; }
+  #jrvBadgeCanvas { width:220px; height:84px; display:block; flex:none; }
+  .jrv-badge p { margin:0; color:var(--muted); font-size:.9rem; }
+  .jrv-badge strong { color:var(--text); }
+  footer { color: var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P10 &middot; Raft Consensus Simulator</h1>
+  <p class="sub">Demo mirroring the C++ Raft simulator: leader election, log replication, partitions, and crash recovery in a five-node cluster, live in your browser.
+  <a href="index.html">Back to all projects</a> &middot;
+  <a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P10-Raft-Consensus-Simulator.cpp">View C++ code</a></p>
+  <div class="jrv-badge">
+    <canvas id="jrvBadgeCanvas" data-rank="10" aria-label="Rank pillar 10 of 10 highlighted"></canvas>
+    <p><strong>Rank P10 of 10 &middot; Expert+</strong><br>Highlighted pillar among all ten projects, P1 to P10. Taller and brighter means higher ranking. <a href="index.html">See the full 3D ranking</a></p>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <p class="muted">Five nodes run the real Raft rules in simplified form: randomized election timeouts, RequestVote with log freshness checks, AppendEntries replication, majority commit, and persistent term, vote, and log across crashes. Green log entries are committed. Partition the cluster to watch the minority leader fail to commit while the majority elects a new leader, then heal and watch the logs converge.</p>
+    <div class="rc-cluster" id="rcCluster"></div>
+    <p class="status" id="rcStatus">Starting cluster.</p>
+    <p class="muted" id="rcInvariants">Invariants: checking.</p>
+    <div>
+      <button class="action" id="rcToggle" type="button">Pause</button>
+      <label for="rcKey">Key</label>
+      <input id="rcKey" type="text" value="color" size="10">
+      <label for="rcValue">Value</label>
+      <input id="rcValue" type="text" value="blue" size="10">
+      <button class="action" id="rcSubmit" type="button">Submit command</button>
+    </div>
+    <div>
+      <button class="action" id="rcPartition" type="button">Partition cluster</button>
+      <button class="action" id="rcCrash" type="button">Crash leader</button>
+      <button class="action" id="rcRestart" type="button">Restart crashed node</button>
+      <button class="action" id="rcReset" type="button">Reset</button>
+      <label for="rcSpeed">Speed</label>
+      <select id="rcSpeed">
+        <option value="200">Slow</option>
+        <option value="100" selected>Normal</option>
+        <option value="40">Fast</option>
+      </select>
+    </div>
+    <p class="muted" id="rcKv">Committed key-value state: empty.</p>
+  </section>
+  <noscript><p class="muted">JavaScript is disabled, so the live cluster cannot run. The C++ program runs the full simulator with scenario and stress modes.</p></noscript>
+</main>
+<footer>
+  <p>Simplified browser mirror of the C++ discrete-event simulator. The C++ program adds network delay and loss, deterministic seeds, metrics, event traces, and stress rounds with invariant checking after every event.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=4"></script>
+<script src="rank-badge.js?v=4"></script>
+<script>
+"use strict";
+(function () {
+  var rcNodeCount = 5;
+  var rcNodes = [];
+  var rcQueue = [];
+  var rcTickCount = 0;
+  var rcRunning = true;
+  var rcTimer = null;
+  var rcPartitioned = false;
+  var rcGroup = [0, 0, 0, 0, 0];
+  var rcLeaderByTerm = {};
+  var rcCommitted = {};
+  var rcApplied = {};
+  var rcViolations = [];
+  var rcCommandSeq = 0;
+  var rcStatus = document.getElementById("rcStatus");
+  var rcInvariants = document.getElementById("rcInvariants");
+  var rcCluster = document.getElementById("rcCluster");
+  var rcKv = document.getElementById("rcKv");
+
+  function rcMajority() { return Math.floor(rcNodeCount / 2) + 1; }
+  function rcTimeout() { return 24 + Math.floor(Math.random() * 24); }
+  function rcSameEntry(rcA, rcB) {
+    return rcA.term === rcB.term && rcA.key === rcB.key && rcA.value === rcB.value && rcA.noop === rcB.noop;
+  }
+  function rcReset() {
+    rcNodes = [];
+    rcQueue = [];
+    rcTickCount = 0;
+    rcPartitioned = false;
+    rcGroup = [0, 0, 0, 0, 0];
+    rcLeaderByTerm = {};
+    rcCommitted = {};
+    rcApplied = {};
+    rcViolations = [];
+    rcCommandSeq = 0;
+    for (var rcI = 0; rcI < rcNodeCount; rcI++) {
+      rcNodes.push({
+        id: rcI, alive: true, role: "follower", term: 0, votedFor: -1, log: [],
+        commitIndex: -1, lastApplied: -1, kv: {}, leaderId: -1, votes: {},
+        nextIndex: [0, 0, 0, 0, 0], matchIndex: [-1, -1, -1, -1, -1],
+        electionIn: rcTimeout(), heartbeatIn: 0
+      });
+    }
+    rcRender();
+  }
+  function rcSend(rcMsg) {
+    if (rcGroup[rcMsg.from] !== rcGroup[rcMsg.to]) return;
+    rcMsg.deliverAt = rcTickCount + 1 + Math.floor(Math.random() * 2);
+    rcQueue.push(rcMsg);
+  }
+  function rcStepDown(rcNode, rcTerm) {
+    if (rcTerm > rcNode.term) {
+      rcNode.term = rcTerm;
+      rcNode.votedFor = -1;
+    }
+    rcNode.role = "follower";
+    rcNode.votes = {};
+  }
+  function rcStartElection(rcNode) {
+    rcNode.role = "candidate";
+    rcNode.term += 1;
+    rcNode.votedFor = rcNode.id;
+    rcNode.votes = {};
+    rcNode.votes[rcNode.id] = true;
+    rcNode.leaderId = -1;
+    rcNode.electionIn = rcTimeout();
+    rcNodes.forEach(function (rcPeer) {
+      if (rcPeer.id === rcNode.id) return;
+      rcSend({
+        kind: "vote", from: rcNode.id, to: rcPeer.id, term: rcNode.term,
+        lastLogIndex: rcNode.log.length - 1,
+        lastLogTerm: rcNode.log.length ? rcNode.log[rcNode.log.length - 1].term : 0
+      });
+    });
+  }
+  function rcBecomeLeader(rcNode) {
+    rcNode.role = "leader";
+    rcNode.leaderId = rcNode.id;
+    if (rcLeaderByTerm[rcNode.term] !== undefined && rcLeaderByTerm[rcNode.term] !== rcNode.id) {
+      rcViolations.push("election safety in term " + rcNode.term);
+    }
+    rcLeaderByTerm[rcNode.term] = rcNode.id;
+    Object.keys(rcCommitted).forEach(function (rcIndex) {
+      var rcI = Number(rcIndex);
+      if (rcI >= rcNode.log.length || !rcSameEntry(rcNode.log[rcI], rcCommitted[rcIndex])) {
+        rcViolations.push("leader completeness at index " + rcI);
+      }
+    });
+    rcNode.log.push({ term: rcNode.term, key: "", value: "", noop: true });
+    for (var rcI = 0; rcI < rcNodeCount; rcI++) {
+      rcNode.nextIndex[rcI] = rcNode.log.length - 1;
+      rcNode.matchIndex[rcI] = -1;
+    }
+    rcNode.matchIndex[rcNode.id] = rcNode.log.length - 1;
+    rcNode.heartbeatIn = 0;
+    rcBroadcast(rcNode);
+  }
+  function rcBroadcast(rcLeader) {
+    rcNodes.forEach(function (rcPeer) {
+      if (rcPeer.id !== rcLeader.id) rcSendAppend(rcLeader, rcPeer.id);
+    });
+  }
+  function rcSendAppend(rcLeader, rcFollowerId) {
+    var rcNext = Math.max(0, Math.min(rcLeader.nextIndex[rcFollowerId], rcLeader.log.length));
+    rcSend({
+      kind: "append", from: rcLeader.id, to: rcFollowerId, term: rcLeader.term,
+      prevLogIndex: rcNext - 1,
+      prevLogTerm: rcNext > 0 ? rcLeader.log[rcNext - 1].term : 0,
+      entries: rcLeader.log.slice(rcNext),
+      leaderCommit: rcLeader.commitIndex
+    });
+  }
+  function rcApply(rcNode) {
+    while (rcNode.lastApplied < rcNode.commitIndex) {
+      rcNode.lastApplied += 1;
+      var rcEntry = rcNode.log[rcNode.lastApplied];
+      if (rcApplied[rcNode.lastApplied] && !rcSameEntry(rcApplied[rcNode.lastApplied], rcEntry)) {
+        rcViolations.push("state machine safety at index " + rcNode.lastApplied);
+      }
+      rcApplied[rcNode.lastApplied] = rcEntry;
+      if (!rcEntry.noop) rcNode.kv[rcEntry.key] = rcEntry.value;
+    }
+  }
+  function rcRecordCommitted(rcNode) {
+    for (var rcI = 0; rcI <= rcNode.commitIndex && rcI < rcNode.log.length; rcI++) {
+      if (rcCommitted[rcI] && !rcSameEntry(rcCommitted[rcI], rcNode.log[rcI])) {
+        rcViolations.push("commit safety at index " + rcI);
+      }
+      rcCommitted[rcI] = rcNode.log[rcI];
+    }
+  }
+  function rcTryCommit(rcLeader) {
+    for (var rcIndex = rcLeader.log.length - 1; rcIndex > rcLeader.commitIndex; rcIndex--) {
+      if (rcLeader.log[rcIndex].term !== rcLeader.term) continue;
+      var rcReplicated = 0;
+      rcLeader.matchIndex.forEach(function (rcMatch) {
+        if (rcMatch >= rcIndex) rcReplicated += 1;
+      });
+      if (rcReplicated >= rcMajority()) {
+        rcLeader.commitIndex = rcIndex;
+        rcRecordCommitted(rcLeader);
+        rcApply(rcLeader);
+        rcBroadcast(rcLeader);
+        return;
+      }
+    }
+  }
+  function rcDeliver(rcMsg) {
+    var rcNode = rcNodes[rcMsg.to];
+    if (!rcNode.alive) return;
+    if (rcMsg.kind === "vote") {
+      if (rcMsg.term < rcNode.term) {
+        rcSend({ kind: "voteReply", from: rcMsg.to, to: rcMsg.from, term: rcNode.term, granted: false });
+        return;
+      }
+      if (rcMsg.term > rcNode.term) rcStepDown(rcNode, rcMsg.term);
+      var rcMyIndex = rcNode.log.length - 1;
+      var rcMyTerm = rcNode.log.length ? rcNode.log[rcNode.log.length - 1].term : 0;
+      var rcLogOk = rcMsg.lastLogTerm > rcMyTerm ||
+        (rcMsg.lastLogTerm === rcMyTerm && rcMsg.lastLogIndex >= rcMyIndex);
+      var rcGrant = (rcNode.votedFor === -1 || rcNode.votedFor === rcMsg.from) && rcLogOk;
+      if (rcGrant) {
+        rcNode.votedFor = rcMsg.from;
+        rcNode.electionIn = rcTimeout();
+      }
+      rcSend({ kind: "voteReply", from: rcMsg.to, to: rcMsg.from, term: rcNode.term, granted: rcGrant });
+    } else if (rcMsg.kind === "voteReply") {
+      if (rcMsg.term > rcNode.term) {
+        rcStepDown(rcNode, rcMsg.term);
+        rcNode.electionIn = rcTimeout();
+        return;
+      }
+      if (rcNode.role !== "candidate" || rcMsg.term !== rcNode.term || !rcMsg.granted) return;
+      rcNode.votes[rcMsg.from] = true;
+      if (Object.keys(rcNode.votes).length >= rcMajority()) rcBecomeLeader(rcNode);
+    } else if (rcMsg.kind === "append") {
+      if (rcMsg.term < rcNode.term) {
+        rcSend({ kind: "appendReply", from: rcMsg.to, to: rcMsg.from, term: rcNode.term,
+          success: false, conflictIndex: rcNode.log.length });
+        return;
+      }
+      rcStepDown(rcNode, rcMsg.term);
+      rcNode.leaderId = rcMsg.from;
+      rcNode.electionIn = rcTimeout();
+      var rcPrevOk = rcMsg.prevLogIndex < 0 ||
+        (rcMsg.prevLogIndex < rcNode.log.length &&
+          rcNode.log[rcMsg.prevLogIndex].term === rcMsg.prevLogTerm);
+      if (!rcPrevOk) {
+        rcSend({ kind: "appendReply", from: rcMsg.to, to: rcMsg.from, term: rcNode.term,
+          success: false, conflictIndex: Math.min(rcMsg.prevLogIndex, rcNode.log.length) });
+        return;
+      }
+      var rcIndex = rcMsg.prevLogIndex + 1;
+      rcMsg.entries.forEach(function (rcEntry) {
+        if (rcIndex < rcNode.log.length) {
+          if (!rcSameEntry(rcNode.log[rcIndex], rcEntry)) {
+            rcNode.log = rcNode.log.slice(0, rcIndex);
+            rcNode.log.push(rcEntry);
+          }
+        } else {
+          rcNode.log.push(rcEntry);
+        }
+        rcIndex += 1;
+      });
+      if (rcMsg.leaderCommit > rcNode.commitIndex) {
+        rcNode.commitIndex = Math.min(rcMsg.leaderCommit, rcNode.log.length - 1);
+        rcRecordCommitted(rcNode);
+        rcApply(rcNode);
+      }
+      rcSend({ kind: "appendReply", from: rcMsg.to, to: rcMsg.from, term: rcNode.term,
+        success: true, matchIndex: rcMsg.prevLogIndex + rcMsg.entries.length });
+    } else if (rcMsg.kind === "appendReply") {
+      if (rcMsg.term > rcNode.term) {
+        rcStepDown(rcNode, rcMsg.term);
+        rcNode.electionIn = rcTimeout();
+        return;
+      }
+      if (rcNode.role !== "leader" || rcMsg.term !== rcNode.term) return;
+      if (rcMsg.success) {
+        if (rcMsg.matchIndex > rcNode.matchIndex[rcMsg.from]) {
+          rcNode.matchIndex[rcMsg.from] = rcMsg.matchIndex;
+          rcNode.nextIndex[rcMsg.from] = rcMsg.matchIndex + 1;
+          rcTryCommit(rcNode);
+        }
+      } else {
+        rcNode.nextIndex[rcMsg.from] = Math.max(0,
+          Math.min(rcNode.nextIndex[rcMsg.from] - 1, rcMsg.conflictIndex));
+        rcSendAppend(rcNode, rcMsg.from);
+      }
+    }
+  }
+  function rcCheckInvariants() {
+    for (var rcA = 0; rcA < rcNodeCount; rcA++) {
+      for (var rcB = rcA + 1; rcB < rcNodeCount; rcB++) {
+        var rcCommon = Math.min(rcNodes[rcA].log.length, rcNodes[rcB].log.length);
+        for (var rcI = 0; rcI < rcCommon; rcI++) {
+          if (rcNodes[rcA].log[rcI].term === rcNodes[rcB].log[rcI].term &&
+              !rcSameEntry(rcNodes[rcA].log[rcI], rcNodes[rcB].log[rcI])) {
+            rcViolations.push("log matching between nodes " + rcA + " and " + rcB);
+            return;
+          }
+          if (!rcSameEntry(rcNodes[rcA].log[rcI], rcNodes[rcB].log[rcI])) break;
+        }
+      }
+    }
+  }
+  function rcCurrentLeader() {
+    var rcFound = null;
+    rcNodes.forEach(function (rcNode) {
+      if (rcNode.alive && rcNode.role === "leader" &&
+          (!rcFound || rcNode.term > rcFound.term)) {
+        rcFound = rcNode;
+      }
+    });
+    return rcFound;
+  }
+  function rcSubmit(rcKey, rcValue) {
+    var rcLeader = rcCurrentLeader();
+    if (!rcLeader) return false;
+    rcLeader.log.push({ term: rcLeader.term, key: rcKey, value: rcValue, noop: false });
+    rcLeader.matchIndex[rcLeader.id] = rcLeader.log.length - 1;
+    rcBroadcast(rcLeader);
+    rcRender();
+    return true;
+  }
+  function rcTick() {
+    rcTickCount += 1;
+    var rcDue = [];
+    rcQueue = rcQueue.filter(function (rcMsg) {
+      if (rcMsg.deliverAt <= rcTickCount) {
+        rcDue.push(rcMsg);
+        return false;
+      }
+      return true;
+    });
+    rcDue.forEach(rcDeliver);
+    rcNodes.forEach(function (rcNode) {
+      if (!rcNode.alive) return;
+      if (rcNode.role === "leader") {
+        rcNode.heartbeatIn -= 1;
+        if (rcNode.heartbeatIn <= 0) {
+          rcBroadcast(rcNode);
+          rcNode.heartbeatIn = 4;
+        }
+      } else {
+        rcNode.electionIn -= 1;
+        if (rcNode.electionIn <= 0) rcStartElection(rcNode);
+      }
+    });
+    rcCheckInvariants();
+    rcRender();
+  }
+  function rcRender() {
+    if (!rcCluster) return;
+    var rcHtml = "";
+    rcNodes.forEach(function (rcNode) {
+      var rcClass = rcNode.alive ? "rc-" + rcNode.role : "rc-crashed";
+      var rcRoleText = rcNode.alive ? rcNode.role : "crashed";
+      var rcLogHtml = rcNode.log.map(function (rcEntry, rcI) {
+        var rcLabel = rcEntry.noop ? "noop" : rcEntry.key + "=" + rcEntry.value;
+        var rcText = rcI + ":t" + rcEntry.term + " " + rcLabel;
+        return rcI <= rcNode.commitIndex
+          ? "<span class=\"rc-committed\">" + rcText + "</span>"
+          : rcText;
+      }).join("<br>");
+      rcHtml += "<div class=\"rc-node " + rcClass + "\"><h3>Node " + rcNode.id + "</h3>" +
+        "<div class=\"rc-role\">" + rcRoleText + "</div>" +
+        "<div class=\"muted\">term " + rcNode.term + " &middot; commit " + rcNode.commitIndex + "</div>" +
+        "<div class=\"rc-log\">" + (rcLogHtml || "empty log") + "</div></div>";
+    });
+    rcCluster.innerHTML = rcHtml;
+    var rcLeader = rcCurrentLeader();
+    var rcCommittedCount = Object.keys(rcCommitted).length;
+    if (rcStatus) {
+      rcStatus.textContent = rcLeader
+        ? "Leader: node " + rcLeader.id + " in term " + rcLeader.term +
+          ". Committed entries: " + rcCommittedCount + "." +
+          (rcPartitioned ? " Cluster is partitioned." : "")
+        : "No leader yet. Election in progress.";
+    }
+    if (rcInvariants) {
+      rcInvariants.textContent = rcViolations.length === 0
+        ? "Invariants: election safety, log matching, leader completeness, and state machine safety all hold (0 violations)."
+        : "Invariant violations: " + rcViolations.join("; ");
+    }
+    if (rcKv) {
+      var rcPairs = [];
+      if (rcLeader) {
+        Object.keys(rcLeader.kv).sort().forEach(function (rcKey) {
+          rcPairs.push(rcKey + "=" + rcLeader.kv[rcKey]);
+        });
+      }
+      rcKv.textContent = "Committed key-value state on the leader: " +
+        (rcPairs.length ? rcPairs.join(", ") : "empty") + ".";
+    }
+  }
+  function rcSetRunning(rcValue) {
+    rcRunning = rcValue;
+    var rcToggle = document.getElementById("rcToggle");
+    if (rcToggle) rcToggle.textContent = rcRunning ? "Pause" : "Start";
+    if (rcTimer) {
+      clearInterval(rcTimer);
+      rcTimer = null;
+    }
+    if (rcRunning && typeof setInterval === "function") {
+      var rcSpeed = document.getElementById("rcSpeed");
+      rcTimer = setInterval(rcTick, rcSpeed ? Number(rcSpeed.value) : 100);
+    }
+  }
+  function rcPartitionToggle() {
+    var rcButton = document.getElementById("rcPartition");
+    if (rcPartitioned) {
+      rcPartitioned = false;
+      rcGroup = [0, 0, 0, 0, 0];
+      if (rcButton) rcButton.textContent = "Partition cluster";
+      var rcLeader = rcCurrentLeader();
+      if (rcLeader) rcBroadcast(rcLeader);
+    } else {
+      var rcCurrent = rcCurrentLeader();
+      var rcMinority = rcCurrent ? rcCurrent.id : 0;
+      rcGroup = [1, 1, 1, 1, 1];
+      rcGroup[rcMinority] = 0;
+      rcGroup[(rcMinority + 1) % rcNodeCount] = 0;
+      rcPartitioned = true;
+      if (rcButton) rcButton.textContent = "Heal partition";
+    }
+    rcRender();
+  }
+  function rcCrashLeader() {
+    var rcLeader = rcCurrentLeader();
+    if (rcLeader) rcLeader.alive = false;
+    rcRender();
+    return rcLeader ? rcLeader.id : -1;
+  }
+  function rcRestartCrashed() {
+    var rcRestarted = -1;
+    rcNodes.forEach(function (rcNode) {
+      if (!rcNode.alive && rcRestarted === -1) {
+        rcNode.alive = true;
+        rcNode.role = "follower";
+        rcNode.leaderId = -1;
+        rcNode.votes = {};
+        rcNode.commitIndex = -1;
+        rcNode.lastApplied = -1;
+        rcNode.kv = {};
+        rcNode.electionIn = rcTimeout();
+        rcRestarted = rcNode.id;
+      }
+    });
+    rcRender();
+    return rcRestarted;
+  }
+  function rcBind(rcId, rcHandler) {
+    var rcElement = document.getElementById(rcId);
+    if (rcElement && rcElement.addEventListener) rcElement.addEventListener("click", rcHandler);
+  }
+  rcBind("rcToggle", function () { rcSetRunning(!rcRunning); });
+  rcBind("rcSubmit", function () {
+    var rcKeyInput = document.getElementById("rcKey");
+    var rcValueInput = document.getElementById("rcValue");
+    var rcKey = rcKeyInput && rcKeyInput.value ? rcKeyInput.value : "key" + rcCommandSeq;
+    var rcValue = rcValueInput && rcValueInput.value ? rcValueInput.value : "value" + rcCommandSeq;
+    rcCommandSeq += 1;
+    if (!rcSubmit(rcKey, rcValue) && rcStatus) {
+      rcStatus.textContent = "No leader available. Command not accepted.";
+    }
+  });
+  rcBind("rcPartition", rcPartitionToggle);
+  rcBind("rcCrash", rcCrashLeader);
+  rcBind("rcRestart", rcRestartCrashed);
+  rcBind("rcReset", function () { rcReset(); });
+  var rcSpeedSelect = document.getElementById("rcSpeed");
+  if (rcSpeedSelect && rcSpeedSelect.addEventListener) {
+    rcSpeedSelect.addEventListener("change", function () { rcSetRunning(rcRunning); });
+  }
+  rcReset();
+  rcSetRunning(true);
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      tick: rcTick,
+      tickN: function (rcCount) {
+        for (var rcI = 0; rcI < rcCount; rcI++) rcTick();
+      },
+      submit: rcSubmit,
+      partition: rcPartitionToggle,
+      crashLeader: rcCrashLeader,
+      restartCrashed: rcRestartCrashed,
+      reset: rcReset,
+      state: function () {
+        var rcLeader = rcCurrentLeader();
+        return {
+          leader: rcLeader ? rcLeader.id : -1,
+          term: rcLeader ? rcLeader.term : 0,
+          committed: Object.keys(rcCommitted).length,
+          violations: rcViolations.length,
+          partitioned: rcPartitioned,
+          logs: rcNodes.map(function (rcNode) { return rcNode.log.length; }),
+          commits: rcNodes.map(function (rcNode) { return rcNode.commitIndex; }),
+          kv: rcLeader ? rcLeader.kv : {}
+        };
+      }
+    };
+  }
+})();
+</script>
+</body>
+</html>

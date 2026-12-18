@@ -52,16 +52,16 @@
     <p class="sub">All ten projects as pillars in rank order, P1 on the left to P10 on the right. Drag to orbit.</p>
     <canvas id="jrvHeroCanvas"></canvas>
     <p class="jrv-info" id="jrvHeroInfo">Hover or tap a pillar. Taller and brighter means higher ranking. Click a completed project to open it.</p>
-    <p class="jrv-legend">Ranking scale:<span class="sw" style="background:#3fb950"></span>Basic<span class="sw" style="background:#58a6ff"></span>Intermediate<span class="sw" style="background:#7c6cf0"></span>Advanced<span class="sw" style="background:#e05d8f"></span>Expert<span class="sw" style="background:#f0b429"></span>Expert+ &middot; Solid glowing pillars with orbs are complete (P1 to P9); wireframe pillars are upcoming (P10).</p>
+    <p class="jrv-legend">Ranking scale:<span class="sw" style="background:#3fb950"></span>Basic<span class="sw" style="background:#58a6ff"></span>Intermediate<span class="sw" style="background:#7c6cf0"></span>Advanced<span class="sw" style="background:#e05d8f"></span>Expert<span class="sw" style="background:#f0b429"></span>Expert+ &middot; All ten pillars are solid and glowing: the roadmap is complete (P1 to P10).</p>
   </section>
 </header>
 <main>
   <div id="showcaseRoot"></div>
   <div id="staticFallback">
   <div class="progress">
-  <strong>Progress: 9 of 10 projects</strong>
-  <div class="bar" role="progressbar" aria-valuenow="9" aria-valuemin="0" aria-valuemax="10"><div style="width:90%"></div></div>
-  <p class="sub">P1 to P9 are complete. P10 follows step by step at expert plus.</p>
+  <strong>Progress: 10 of 10 projects</strong>
+  <div class="bar" role="progressbar" aria-valuenow="10" aria-valuemin="0" aria-valuemax="10"><div style="width:100%"></div></div>
+  <p class="sub">All ten projects are complete, from basic to expert plus. The roadmap is finished.</p>
   </div>
   <div class="grid">
 <section class="card" id="card-p1"><span class="level">P1 &middot; Basic</span><h2>Student Attendance System</h2><p>Student records with duplicate roll checks, full names, present and total days, attendance percentage, and file persistence. Concepts: structs, vectors, file persistence.</p><div class="links"><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P1-Student-Attendance-System.cpp">View C++ code</a></div></section>
@@ -73,7 +73,7 @@
 <section class="card" id="card-p7"><span class="level">P7 &middot; Advanced</span><h2>Grade Predictor</h2><p>Linear regression by gradient descent on a synthetic dataset, feature normalization, clamped predictions, and MAE and R2 training metrics. Concepts: gradient descent, regression, normalization.</p><div class="links"><a class="demo" href="grade-predictor.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P7-Grade-Predictor.cpp">View C++ code</a></div></section>
 <section class="card" id="card-p8"><span class="level">P8 &middot; Advanced+</span><h2>Ray Tracer</h2><p>Recursive ray tracer with diffuse, metal, and glass materials, shadows, Schlick fresnel refraction, antialiasing, deterministic sampling, and multithreaded PPM rendering. Concepts: ray tracing, materials, multithreading.</p><div class="links"><a class="demo" href="ray-tracer.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P8-Ray-Tracer.cpp">View C++ code</a></div></section>
 <section class="card" id="card-p9"><span class="level">P9 &middot; Expert</span><h2>Tensor Autograd Engine</h2><p>Tensor library with broadcasting and reverse-mode automatic differentiation, SGD and Adam optimizers, and MLPs trained on XOR and a two-class spiral, verified by finite-difference gradient checks. Concepts: autograd, tensors, neural networks.</p><div class="links"><a class="demo" href="tensor-autograd.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P9-Tensor-Autograd-Engine.cpp">View C++ code</a></div></section>
-<section class="card upcoming" id="card-p10"><span class="level">P10 &middot; Expert+ &middot; Upcoming</span><h2>Upcoming Project</h2><p>To be decided step by step with Prince. Concepts: upcoming.</p><div class="links"></div></section>
+<section class="card" id="card-p10"><span class="level">P10 &middot; Expert+</span><h2>Raft Consensus Simulator</h2><p>Discrete-event Raft simulation with leader election, log replication, majority commit, partitions, crash recovery, and safety invariant checking after every event. Concepts: consensus, distributed systems, simulation.</p><div class="links"><a class="demo" href="raft-consensus.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P10-Raft-Consensus-Simulator.cpp">View C++ code</a></div></section>
   </div>
   <p class="sub">Static project list. With JavaScript and the React CDN available, this list is replaced by a searchable, filterable React view driven by the shared project data.</p>
   </div>
@@ -83,10 +83,10 @@
   <p>Demos are JavaScript recreations that mirror the C++ programs so you can try them in the browser. The <code>.cpp</code> files in the repository are the real projects. Licensed under the MIT License.</p>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="projects-data.js?v=3"></script>
-<script src="rank-badge.js?v=3"></script>
+<script src="projects-data.js?v=4"></script>
+<script src="rank-badge.js?v=4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="showcase-app.js?v=3"></script>
+<script src="showcase-app.js?v=4"></script>
 </body>
 </html>

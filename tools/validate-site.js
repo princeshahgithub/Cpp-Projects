@@ -141,7 +141,7 @@ vsCheck(vsIndex.includes("staticFallback") && vsIndex.includes("card-p1") &&
   "index keeps a static fallback list with matching progress");
 vsCheck(!vsIndex.toLowerCase().includes("babel"), "index uses no in-browser Babel");
 
-["expense-tracker.html", "quiz-game.html", "scientific-calculator.html", "grade-predictor.html", "ray-tracer.html"]
+["expense-tracker.html", "quiz-game.html", "scientific-calculator.html", "grade-predictor.html", "ray-tracer.html", "tensor-autograd.html", "raft-consensus.html"]
   .forEach(function (vsName) {
     const vsText = vsRead(path.join(vsDocs, vsName));
     const vsDataAt = vsText.indexOf("projects-data.js");
