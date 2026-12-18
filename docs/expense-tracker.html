@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P3 Expense Tracker - Demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 820px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.88em; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin:16px 0; }
+  .status { font-size:1.05rem; font-weight:600; min-height:1.4em; }
+  button.action { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:.95rem; cursor:pointer; margin:4px 6px 4px 0; }
+  button.action:hover { border-color: var(--accent); }
+  button.action:disabled { opacity:.45; cursor:default; }
+  input, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; margin:4px 6px 4px 0; }
+  label { color:var(--muted); font-size:.9rem; margin-right:4px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:7px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  .muted { color:var(--muted); }
+  .jrv-badge { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 16px; margin:14px 0 0; }
+  #jrvBadgeCanvas { width:220px; height:84px; display:block; flex:none; }
+  .jrv-badge p { margin:0; color:var(--muted); font-size:.9rem; }
+  .jrv-badge strong { color:var(--text); }
+  footer { color: var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P3 &middot; Expense Tracker</h1>
+  <p class="sub">Demo mirroring the C++ expense tracker: paise money math, category and monthly totals, delete.
+  <a href="index.html">Back to all projects</a> &middot;
+  <a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P3-Expense-Tracker.cpp">View C++ code</a></p>
+  <div class="jrv-badge">
+    <canvas id="jrvBadgeCanvas" data-rank="3" aria-label="Rank pillar 3 of 10 highlighted"></canvas>
+    <p><strong>Rank P3 of 10 &middot; Basic</strong><br>Highlighted pillar among all ten projects, P1 to P10. Taller and brighter means higher ranking. <a href="index.html">See the full 3D ranking</a></p>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <p class="muted">Same rules as the C++ tracker: amounts in rupees stored as paise, category totals, monthly totals. Demo data lives in this page only.</p>
+    <label for="etDesc">Description</label><input id="etDesc" type="text" value="Groceries">
+    <label for="etCat">Category</label><input id="etCat" type="text" value="Food">
+    <label for="etAmount">Amount Rs</label><input id="etAmount" type="number" min="0" step="0.01" value="250.50">
+    <label for="etMonth">Month</label><input id="etMonth" type="month" value="2026-12">
+    <button class="action" id="etAdd" type="button">Add expense</button>
+    <p class="status" id="etStatus">Seeded with sample expenses.</p>
+  </section>
+  <section class="panel">
+    <h2>Expenses</h2>
+    <div id="etList"></div>
+    <p id="etTotals" class="muted"></p>
+  </section>
+</main>
+<footer>
+  <p>This demo is a JavaScript recreation that mirrors the C++ program <code>P3-Expense-Tracker.cpp</code> so you can try it in the browser. The <code>.cpp</code> file in the repository is the real project. Licensed under the MIT License.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=1"></script>
+<script src="rank-badge.js?v=1"></script>
+<script>
+"use strict";
+(function () {
+  var etItems = [
+    { desc: "Groceries", cat: "Food", paise: 25050, month: "2026-12" },
+    { desc: "Bus pass", cat: "Travel", paise: 10025, month: "2026-12" },
+    { desc: "Notebook", cat: "Study", paise: 9900, month: "2026-11" }
+  ];
+  var etList = document.getElementById("etList");
+  var etTotals = document.getElementById("etTotals");
+  var etStatus = document.getElementById("etStatus");
+  function etRs(etPaise) { return "Rs " + (etPaise / 100).toFixed(2); }
+  function etRender() {
+    var etHtml = "<table><tr><th>Description</th><th>Category</th><th>Month</th><th>Amount</th><th></th></tr>";
+    etItems.forEach(function (etItem, etI) {
+      etHtml += "<tr><td>" + etItem.desc + "</td><td>" + etItem.cat + "</td><td>" + etItem.month +
+        "</td><td>" + etRs(etItem.paise) + "</td><td><button class=\"action\" type=\"button\" data-et-del=\"" +
+        etI + "\">Delete</button></td></tr>";
+    });
+    etHtml += "</table>";
+    etList.innerHTML = etItems.length ? etHtml : "<p class=\"muted\">No expenses yet.</p>";
+    var etTotal = 0;
+    var etByCat = {};
+    var etByMonth = {};
+    etItems.forEach(function (etItem) {
+      etTotal += etItem.paise;
+      etByCat[etItem.cat] = (etByCat[etItem.cat] || 0) + etItem.paise;
+      etByMonth[etItem.month] = (etByMonth[etItem.month] || 0) + etItem.paise;
+    });
+    function etSummary(etMap) {
+      return Object.keys(etMap).sort().map(function (etKey) {
+        return etKey + " " + etRs(etMap[etKey]);
+      }).join(" | ");
+    }
+    etTotals.textContent = "Total " + etRs(etTotal) + ". By category: " + etSummary(etByCat) +
+      ". By month: " + etSummary(etByMonth) + ".";
+    Array.prototype.forEach.call(etList.querySelectorAll("[data-et-del]"), function (etBtn) {
+      etBtn.addEventListener("click", function () {
+        var etRemoved = etItems.splice(parseInt(etBtn.getAttribute("data-et-del"), 10), 1)[0];
+        etStatus.textContent = "Deleted " + etRemoved.desc + " (" + etRs(etRemoved.paise) + ").";
+        etRender();
+      });
+    });
+  }
+  document.getElementById("etAdd").addEventListener("click", function () {
+    var etDesc = document.getElementById("etDesc").value.trim();
+    var etCat = document.getElementById("etCat").value.trim();
+    var etAmount = parseFloat(document.getElementById("etAmount").value);
+    var etMonth = document.getElementById("etMonth").value;
+    if (!etDesc || !etCat || !isFinite(etAmount) || etAmount <= 0 || !etMonth) {
+      etStatus.textContent = "Please enter a description, category, positive amount, and month.";
+      return;
+    }
+    var etPaise = Math.round(etAmount * 100);
+    etItems.push({ desc: etDesc, cat: etCat, paise: etPaise, month: etMonth });
+    etStatus.textContent = "Added " + etDesc + " (" + etRs(etPaise) + ").";
+    etRender();
+  });
+  etRender();
+})();
+</script>
+</body>
+</html>

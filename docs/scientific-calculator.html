@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P6 Scientific Calculator - Demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 820px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.88em; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin:16px 0; }
+  .status { font-size:1.05rem; font-weight:600; min-height:1.4em; }
+  button.action { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:.95rem; cursor:pointer; margin:4px 6px 4px 0; }
+  button.action:hover { border-color: var(--accent); }
+  button.action:disabled { opacity:.45; cursor:default; }
+  input, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; margin:4px 6px 4px 0; }
+  label { color:var(--muted); font-size:.9rem; margin-right:4px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:7px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  .muted { color:var(--muted); }
+  .jrv-badge { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 16px; margin:14px 0 0; }
+  #jrvBadgeCanvas { width:220px; height:84px; display:block; flex:none; }
+  .jrv-badge p { margin:0; color:var(--muted); font-size:.9rem; }
+  .jrv-badge strong { color:var(--text); }
+  footer { color: var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P6 &middot; Scientific Calculator</h1>
+  <p class="sub">Demo mirroring the C++ expression parser with the same grammar and domain errors.
+  <a href="index.html">Back to all projects</a> &middot;
+  <a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P6-Scientific-Calculator.cpp">View C++ code</a></p>
+  <div class="jrv-badge">
+    <canvas id="jrvBadgeCanvas" data-rank="6" aria-label="Rank pillar 6 of 10 highlighted"></canvas>
+    <p><strong>Rank P6 of 10 &middot; Advanced</strong><br>Highlighted pillar among all ten projects, P1 to P10. Taller and brighter means higher ranking. <a href="index.html">See the full 3D ranking</a></p>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <p class="muted">Same grammar as the C++ recursive descent parser: precedence, parentheses, power with ^, modulo with %, unary minus, constants pi and e, functions sqrt, log, ln, exp, sin, cos, tan, abs, deg. Trigonometry uses radians; use deg(90) for degrees.</p>
+    <input id="scExpr" type="text" size="34" value="(5+3)*2" aria-label="Expression">
+    <button class="action" id="scEval" type="button">Evaluate</button>
+    <p class="status" id="scResult">Result will appear here.</p>
+    <p class="muted">Try 2+3*4^2, sqrt(16)+sin(deg(90)), or 10%3. Errors are specific, like the C++ program.</p>
+  </section>
+  <section class="panel">
+    <h2>History</h2>
+    <p class="muted" id="scHistory">No evaluations yet.</p>
+  </section>
+</main>
+<footer>
+  <p>This demo is a JavaScript recreation that mirrors the C++ program <code>P6-Scientific-Calculator.cpp</code> so you can try it in the browser. The <code>.cpp</code> file in the repository is the real project. Licensed under the MIT License.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=1"></script>
+<script src="rank-badge.js?v=1"></script>
+<script>
+"use strict";
+(function () {
+  var scText = "";
+  var scPos = 0;
+  function scFail(scMsg) { throw new Error(scMsg); }
+  function scSkip() { while (scPos < scText.length && scText.charAt(scPos) === " ") { scPos += 1; } }
+  function scConsume(scCh) {
+    scSkip();
+    if (scPos < scText.length && scText.charAt(scPos) === scCh) { scPos += 1; return true; }
+    return false;
+  }
+  function scParseExpr() {
+    var scValue = scParseTerm();
+    for (;;) {
+      if (scConsume("+")) { scValue += scParseTerm(); }
+      else if (scConsume("-")) { scValue -= scParseTerm(); }
+      else { return scValue; }
+    }
+  }
+  function scParseTerm() {
+    var scValue = scParsePower();
+    for (;;) {
+      if (scConsume("*")) { scValue *= scParsePower(); }
+      else if (scConsume("/")) {
+        var scDiv = scParsePower();
+        if (scDiv === 0) { scFail("division by zero"); }
+        scValue /= scDiv;
+      } else if (scConsume("%")) {
+        var scMod = scParsePower();
+        if (scMod === 0) { scFail("modulo by zero"); }
+        scValue = scValue % scMod;
+      } else { return scValue; }
+    }
+  }
+  function scParsePower() {
+    var scBase = scParseUnary();
+    if (scConsume("^")) {
+      var scExp = scParsePower();
+      var scResult = Math.pow(scBase, scExp);
+      if (!isFinite(scResult)) { scFail("power result is not a finite number"); }
+      return scResult;
+    }
+    return scBase;
+  }
+  function scParseUnary() {
+    if (scConsume("-")) { return -scParseUnary(); }
+    if (scConsume("+")) { return scParseUnary(); }
+    return scParsePrimary();
+  }
+  function scApply(scFn, scX) {
+    var scResult;
+    if (scFn === "sqrt") {
+      if (scX < 0) { scFail("sqrt of a negative number"); }
+      scResult = Math.sqrt(scX);
+    } else if (scFn === "log") {
+      if (scX <= 0) { scFail("log of zero or a negative number"); }
+      scResult = Math.log(scX) / Math.LN10;
+    } else if (scFn === "ln") {
+      if (scX <= 0) { scFail("ln of zero or a negative number"); }
+      scResult = Math.log(scX);
+    } else if (scFn === "exp") { scResult = Math.exp(scX); }
+    else if (scFn === "sin") { scResult = Math.sin(scX); }
+    else if (scFn === "cos") { scResult = Math.cos(scX); }
+    else if (scFn === "tan") { scResult = Math.tan(scX); }
+    else if (scFn === "abs") { scResult = Math.abs(scX); }
+    else if (scFn === "deg") { scResult = scX * Math.PI / 180; }
+    else { scFail("unknown function " + scFn); }
+    if (!isFinite(scResult)) { scFail(scFn + " result is not a finite number"); }
+    return scResult;
+  }
+  function scParsePrimary() {
+    scSkip();
+    if (scPos >= scText.length) { scFail("unexpected end of expression"); }
+    var scCh = scText.charAt(scPos);
+    if (scCh === "(") {
+      scPos += 1;
+      var scInner = scParseExpr();
+      if (!scConsume(")")) { scFail("missing closing parenthesis"); }
+      return scInner;
+    }
+    if ((scCh >= "0" && scCh <= "9") || scCh === ".") {
+      var scStart = scPos;
+      var scDots = 0;
+      while (scPos < scText.length) {
+        var scC = scText.charAt(scPos);
+        if (scC === ".") { scDots += 1; }
+        else if (scC < "0" || scC > "9") { break; }
+        scPos += 1;
+      }
+      if (scDots > 1) { scFail("invalid number"); }
+      return parseFloat(scText.slice(scStart, scPos));
+    }
+    if ((scCh >= "a" && scCh <= "z") || (scCh >= "A" && scCh <= "Z")) {
+      var scNameStart = scPos;
+      while (scPos < scText.length) {
+        var scL = scText.charAt(scPos);
+        if (!((scL >= "a" && scL <= "z") || (scL >= "A" && scL <= "Z"))) { break; }
+        scPos += 1;
+      }
+      var scFnName = scText.slice(scNameStart, scPos).toLowerCase();
+      if (scFnName === "pi") { return Math.PI; }
+      if (scFnName === "e") { return Math.E; }
+      if (!scConsume("(")) { scFail("missing opening parenthesis after " + scFnName); }
+      var scArg = scParseExpr();
+      if (!scConsume(")")) { scFail("missing closing parenthesis after " + scFnName); }
+      return scApply(scFnName, scArg);
+    }
+    scFail("unexpected character '" + scCh + "'");
+    return 0;
+  }
+  function scEvaluate(scInput) {
+    scText = scInput;
+    scPos = 0;
+    if (!scInput.trim()) { scFail("empty expression"); }
+    var scValue = scParseExpr();
+    scSkip();
+    if (scPos !== scText.length) { scFail("unexpected character '" + scText.charAt(scPos) + "'"); }
+    return scValue;
+  }
+  var scExpr = document.getElementById("scExpr");
+  var scResult = document.getElementById("scResult");
+  var scHistory = document.getElementById("scHistory");
+  var scEntries = [];
+  document.getElementById("scEval").addEventListener("click", function () {
+    var scInput = scExpr.value;
+    try {
+      var scValue = scEvaluate(scInput);
+      var scShown = Math.round(scValue * 10000000000) / 10000000000;
+      scResult.textContent = scInput + " = " + scShown;
+      scEntries.unshift(scInput + " = " + scShown);
+      scHistory.textContent = scEntries.join("  |  ");
+    } catch (scErr) {
+      scResult.textContent = "Error: " + scErr.message + ".";
+    }
+  });
+})();
+</script>
+</body>
+</html>
