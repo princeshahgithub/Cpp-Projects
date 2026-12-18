@@ -1,6 +1,6 @@
 # Cpp-Projects
 
-Ten C++ projects from basic to expert, built step by step. Progress: 7 of 10 projects complete, P8 to P10 upcoming.
+Ten C++ projects from basic to expert, built step by step. Progress: 8 of 10 projects complete, P9 to P10 upcoming.
 
 Live showcase with a Three.js ranking visualization, React search and filters, and playable demos: https://princeshahgithub.github.io/Cpp-Projects/
 
@@ -17,7 +17,7 @@ Each project is a single self-contained C++17 source file using the standard lib
 | P5 | [File Encryption](P5-File-Encryption.cpp) | Intermediate | - | XOR keystream, integrity checksum, tamper and wrong-key detection |
 | P6 | [Scientific Calculator](P6-Scientific-Calculator.cpp) | Advanced | [demo](https://princeshahgithub.github.io/Cpp-Projects/scientific-calculator.html) | recursive descent expression parser, precedence, functions, history |
 | P7 | [Grade Predictor](P7-Grade-Predictor.cpp) | Advanced | [demo](https://princeshahgithub.github.io/Cpp-Projects/grade-predictor.html) | linear regression, gradient descent, normalization, training metrics |
-| P8 | Upcoming | Advanced+ | - | to be decided |
+| P8 | [Ray Tracer](P8-Ray-Tracer.cpp) | Advanced+ | [demo](https://princeshahgithub.github.io/Cpp-Projects/ray-tracer.html) | recursive reflection and refraction, shadows, antialiasing, multithreading |
 | P9 | Upcoming | Expert | - | to be decided |
 | P10 | Upcoming | Expert+ | - | to be decided |
 
@@ -38,6 +38,7 @@ Notes:
 - P5 encryption is a learning exercise: an XOR keystream with an integrity checksum. It detects wrong keys and tampering, but it is not secure encryption for real secrets.
 - P6 trigonometry uses radians. Use deg(90) to convert degrees, for example sin(deg(90)).
 - P7 trains on a small synthetic dataset and saves model.txt. Predictions are clamped to 0 to 100.
+- P8 renders a PPM image. Example: `g++ -std=c++17 -O2 -pthread P8-Ray-Tracer.cpp -o ray-tracer` then `./ray-tracer --width 640 --height 360 --samples 32 --depth 8 --scene classic --output render.ppm`. Add `--ascii` for a terminal preview or `--selftest` for the built-in checks. Scenes: classic, sunset, studio.
 
 ## Showcase site
 

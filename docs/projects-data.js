@@ -80,14 +80,14 @@
     },
     {
       rank: 8,
-      name: "Upcoming Project",
+      name: "Ray Tracer",
       level: "Advanced+",
       tier: 5,
-      status: "upcoming",
-      code: "",
-      demo: "",
-      description: "To be decided step by step with Prince.",
-      tags: ["upcoming"]
+      status: "complete",
+      code: "P8-Ray-Tracer.cpp",
+      demo: "ray-tracer.html",
+      description: "Recursive ray tracer with diffuse, metal, and glass materials, shadows, Schlick fresnel refraction, antialiasing, deterministic sampling, and multithreaded PPM rendering.",
+      tags: ["ray tracing", "materials", "multithreading"]
     },
     {
       rank: 9,

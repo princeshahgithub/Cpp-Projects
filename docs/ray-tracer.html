@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P8 Ray Tracer - Demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.88em; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin:16px 0; }
+  .status { font-size:1rem; font-weight:600; min-height:1.4em; }
+  button.action { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:.95rem; cursor:pointer; margin:4px 6px 4px 0; }
+  button.action:hover { border-color: var(--accent); }
+  button.action:disabled { opacity:.45; cursor:default; }
+  input, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; margin:4px 6px 4px 0; }
+  label { color:var(--muted); font-size:.9rem; margin-right:4px; }
+  .muted { color:var(--muted); }
+  #rtCanvas { width:100%; height:auto; display:block; border:1px solid var(--border); border-radius:10px; background:#0d1117; }
+  .rt-progress { height:10px; background:#21262d; border-radius:5px; overflow:hidden; margin:10px 0; }
+  .rt-progress > div { height:100%; width:0%; background:var(--green); transition:width .15s linear; }
+  .jrv-badge { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 16px; margin:14px 0 0; }
+  #jrvBadgeCanvas { width:220px; height:84px; display:block; flex:none; }
+  .jrv-badge p { margin:0; color:var(--muted); font-size:.9rem; }
+  .jrv-badge strong { color:var(--text); }
+  footer { color: var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P8 &middot; Ray Tracer</h1>
+  <p class="sub">Demo mirroring the C++ ray tracer: same scene, materials, shadows, reflection, and refraction, rendered pixel by pixel in your browser.
+  <a href="index.html">Back to all projects</a> &middot;
+  <a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P8-Ray-Tracer.cpp">View C++ code</a></p>
+  <div class="jrv-badge">
+    <canvas id="jrvBadgeCanvas" data-rank="8" aria-label="Rank pillar 8 of 10 highlighted"></canvas>
+    <p><strong>Rank P8 of 10 &middot; Advanced+</strong><br>Highlighted pillar among all ten projects, P1 to P10. Taller and brighter means higher ranking. <a href="index.html">See the full 3D ranking</a></p>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <p class="muted">Diffuse, metal, and glass spheres on a checker ground with a point light, shadows, recursive reflection and refraction with Schlick fresnel, gamma correction, and antialiasing samples. Rendering runs in chunks so the page stays responsive.</p>
+    <canvas id="rtCanvas" width="480" height="270" aria-label="Ray traced scene"></canvas>
+    <div class="rt-progress" role="progressbar" aria-label="Render progress"><div id="rtProgressBar"></div></div>
+    <p class="status" id="rtStatus">Ready to render.</p>
+    <label for="rtScene">Scene</label>
+    <select id="rtScene">
+      <option value="classic" selected>Classic</option>
+      <option value="sunset">Sunset</option>
+      <option value="studio">Studio</option>
+    </select>
+    <label for="rtMaterial">Center sphere</label>
+    <select id="rtMaterial">
+      <option value="glass" selected>Glass</option>
+      <option value="metal">Metal</option>
+      <option value="diffuse">Diffuse</option>
+    </select>
+    <label for="rtSamples">Samples</label>
+    <select id="rtSamples">
+      <option value="1">1</option>
+      <option value="4">4</option>
+      <option value="8" selected>8</option>
+      <option value="16">16</option>
+      <option value="32">32</option>
+    </select>
+    <label for="rtDepth">Depth</label>
+    <select id="rtDepth">
+      <option value="2">2</option>
+      <option value="4">4</option>
+      <option value="6" selected>6</option>
+      <option value="10">10</option>
+    </select>
+    <br>
+    <label for="rtLight">Light position</label>
+    <input id="rtLight" type="range" min="-8" max="8" step="0.5" value="5">
+    <span class="muted" id="rtLightValue">x = 5.0</span>
+    <br>
+    <button class="action" id="rtRender" type="button">Render</button>
+    <button class="action" id="rtDownload" type="button">Download PNG</button>
+    <p class="muted" id="rtFallback" hidden>Canvas is unavailable in this browser, so the ray traced image cannot be shown. The C++ program renders the same scene to a PPM file.</p>
+  </section>
+</main>
+<footer>
+  <p>This demo is a JavaScript recreation that mirrors the C++ program <code>P8-Ray-Tracer.cpp</code> so you can try it in the browser. The <code>.cpp</code> file in the repository is the real project. Licensed under the MIT License.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=2"></script>
+<script src="rank-badge.js?v=2"></script>
+<script>
+"use strict";
+(function () {
+  var rtWidth = 480;
+  var rtHeight = 270;
+  var rtEps = 0.001;
+  function rtVec(rtX, rtY, rtZ) { return { x: rtX, y: rtY, z: rtZ }; }
+  function rtAdd(rtA, rtB) { return rtVec(rtA.x + rtB.x, rtA.y + rtB.y, rtA.z + rtB.z); }
+  function rtSub(rtA, rtB) { return rtVec(rtA.x - rtB.x, rtA.y - rtB.y, rtA.z - rtB.z); }
+  function rtScale(rtA, rtS) { return rtVec(rtA.x * rtS, rtA.y * rtS, rtA.z * rtS); }
+  function rtMul(rtA, rtB) { return rtVec(rtA.x * rtB.x, rtA.y * rtB.y, rtA.z * rtB.z); }
+  function rtDot(rtA, rtB) { return rtA.x * rtB.x + rtA.y * rtB.y + rtA.z * rtB.z; }
+  function rtCross(rtA, rtB) {
+    return rtVec(rtA.y * rtB.z - rtA.z * rtB.y, rtA.z * rtB.x - rtA.x * rtB.z, rtA.x * rtB.y - rtA.y * rtB.x);
+  }
+  function rtLen(rtA) { return Math.sqrt(rtDot(rtA, rtA)); }
+  function rtUnit(rtA) { var rtL = rtLen(rtA); return rtScale(rtA, 1 / rtL); }
+  function rtClamp(rtV, rtLo, rtHi) { return Math.max(rtLo, Math.min(rtHi, rtV)); }
+  function rtReflect(rtD, rtN) { return rtSub(rtD, rtScale(rtN, 2 * rtDot(rtD, rtN))); }
+  function rtRefract(rtD, rtN, rtRatio) {
+    var rtCos = Math.min(rtDot(rtScale(rtD, -1), rtN), 1);
+    var rtPerp = rtScale(rtAdd(rtD, rtScale(rtN, rtCos)), rtRatio);
+    var rtParallel = rtScale(rtN, -Math.sqrt(Math.abs(1 - rtDot(rtPerp, rtPerp))));
+    return rtAdd(rtPerp, rtParallel);
+  }
+  function rtSchlick(rtCos, rtRatio) {
+    var rtR0 = (1 - rtRatio) / (1 + rtRatio);
+    rtR0 = rtR0 * rtR0;
+    return rtR0 + (1 - rtR0) * Math.pow(1 - rtCos, 5);
+  }
+  function rtMakeRng(rtSeed) {
+    var rtState = rtSeed >>> 0;
+    return function () {
+      rtState = (rtState + 0x6D2B79F5) >>> 0;
+      var rtT = rtState;
+      rtT = Math.imul(rtT ^ (rtT >>> 15), rtT | 1);
+      rtT ^= rtT + Math.imul(rtT ^ (rtT >>> 7), rtT | 61);
+      return ((rtT ^ (rtT >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function rtRandomUnit(rtRng) {
+    var rtZ = 2 * rtRng() - 1;
+    var rtAngle = 2 * Math.PI * rtRng();
+    var rtRadius = Math.sqrt(Math.max(0, 1 - rtZ * rtZ));
+    return rtVec(rtRadius * Math.cos(rtAngle), rtRadius * Math.sin(rtAngle), rtZ);
+  }
+  function rtRandomSphere(rtRng) {
+    while (true) {
+      var rtP = rtVec(2 * rtRng() - 1, 2 * rtRng() - 1, 2 * rtRng() - 1);
+      if (rtDot(rtP, rtP) < 1) { return rtP; }
+    }
+  }
+  function rtMaterial(rtType, rtAlbedo, rtFuzz) {
+    return { type: rtType, albedo: rtAlbedo, fuzz: rtFuzz || 0, ior: 1.5 };
+  }
+  function rtBuildScene(rtPreset, rtCenterMaterial, rtLightX) {
+    var rtScene = {
+      spheres: [],
+      groundA: rtVec(0.85, 0.85, 0.85),
+      groundB: rtVec(0.25, 0.28, 0.32),
+      lightPos: rtVec(rtLightX, 8, 4),
+      lightColor: rtVec(1, 1, 1),
+      lightIntensity: 1,
+      skyTop: rtVec(0.35, 0.55, 0.95),
+      skyBottom: rtVec(0.95, 0.97, 1.0),
+      ambient: 0.18
+    };
+    if (rtPreset === "sunset") {
+      rtScene.skyTop = rtVec(0.25, 0.25, 0.55);
+      rtScene.skyBottom = rtVec(1.0, 0.55, 0.30);
+      rtScene.lightPos = rtVec(rtLightX, 2.5, 3);
+      rtScene.lightColor = rtVec(1, 0.62, 0.35);
+      rtScene.lightIntensity = 1.25;
+      rtScene.groundA = rtVec(0.75, 0.62, 0.55);
+      rtScene.groundB = rtVec(0.30, 0.22, 0.28);
+      rtScene.ambient = 0.12;
+    } else if (rtPreset === "studio") {
+      rtScene.skyTop = rtVec(0.92, 0.94, 0.97);
+      rtScene.skyBottom = rtVec(0.98, 0.98, 0.99);
+      rtScene.lightPos = rtVec(rtLightX, 7, 6);
+      rtScene.lightIntensity = 0.9;
+      rtScene.groundA = rtVec(0.92, 0.92, 0.92);
+      rtScene.groundB = rtVec(0.55, 0.58, 0.62);
+      rtScene.ambient = 0.30;
+    }
+    var rtCenter = rtMaterial("glass", rtVec(1, 1, 1), 0);
+    if (rtCenterMaterial === "metal") { rtCenter = rtMaterial("metal", rtVec(0.85, 0.85, 0.88), 0.05); }
+    if (rtCenterMaterial === "diffuse") { rtCenter = rtMaterial("diffuse", rtVec(0.25, 0.75, 0.35), 0); }
+    rtScene.spheres.push({ center: rtVec(-1.7, 0.8, -1.2), radius: 0.8, material: rtMaterial("diffuse", rtVec(0.15, 0.35, 0.85), 0) });
+    rtScene.spheres.push({ center: rtVec(0, 0.95, -1.0), radius: 0.95, material: rtCenter });
+    rtScene.spheres.push({ center: rtVec(1.8, 0.8, -1.2), radius: 0.8, material: rtMaterial("metal", rtVec(0.90, 0.65, 0.25), 0.08) });
+    rtScene.spheres.push({ center: rtVec(0.75, 0.35, 0.75), radius: 0.35, material: rtMaterial("diffuse", rtVec(0.85, 0.18, 0.15), 0) });
+    rtScene.spheres.push({ center: rtVec(-0.75, 0.45, -2.8), radius: 0.45, material: rtMaterial("metal", rtVec(0.75, 0.78, 0.82), 0.25) });
+    rtScene.spheres.push({ center: rtVec(2.6, 0.4, -3.0), radius: 0.4, material: rtMaterial("diffuse", rtVec(0.20, 0.70, 0.35), 0) });
+    return rtScene;
+  }
+  function rtHitScene(rtScene, rtOrigin, rtDirection, rtTMin, rtTMax) {
+    var rtBest = null;
+    var rtClosest = rtTMax;
+    if (Math.abs(rtDirection.y) > 1e-9) {
+      var rtT = -rtOrigin.y / rtDirection.y;
+      if (rtT >= rtTMin && rtT <= rtClosest) {
+        var rtPoint = rtAdd(rtOrigin, rtScale(rtDirection, rtT));
+        var rtCellX = Math.floor(rtPoint.x);
+        var rtCellZ = Math.floor(rtPoint.z);
+        var rtEven = ((rtCellX + rtCellZ) % 2 + 2) % 2 === 0;
+        var rtFront = rtDot(rtDirection, rtVec(0, 1, 0)) < 0;
+        rtBest = {
+          t: rtT, point: rtPoint, normal: rtFront ? rtVec(0, 1, 0) : rtVec(0, -1, 0),
+          frontFace: rtFront,
+          material: rtMaterial("diffuse", rtEven ? rtScene.groundA : rtScene.groundB, 0)
+        };
+        rtClosest = rtT;
+      }
+    }
+    for (var rtI = 0; rtI < rtScene.spheres.length; rtI++) {
+      var rtSphere = rtScene.spheres[rtI];
+      var rtOc = rtSub(rtOrigin, rtSphere.center);
+      var rtA = rtDot(rtDirection, rtDirection);
+      var rtHalfB = rtDot(rtOc, rtDirection);
+      var rtC = rtDot(rtOc, rtOc) - rtSphere.radius * rtSphere.radius;
+      var rtDisc = rtHalfB * rtHalfB - rtA * rtC;
+      if (rtDisc < 0) { continue; }
+      var rtSqrt = Math.sqrt(rtDisc);
+      var rtRoot = (-rtHalfB - rtSqrt) / rtA;
+      if (rtRoot < rtTMin || rtRoot > rtClosest) {
+        rtRoot = (-rtHalfB + rtSqrt) / rtA;
+        if (rtRoot < rtTMin || rtRoot > rtClosest) { continue; }
+      }
+      var rtHitPoint = rtAdd(rtOrigin, rtScale(rtDirection, rtRoot));
+      var rtOutward = rtScale(rtSub(rtHitPoint, rtSphere.center), 1 / rtSphere.radius);
+      var rtIsFront = rtDot(rtDirection, rtOutward) < 0;
+      rtBest = {
+        t: rtRoot, point: rtHitPoint,
+        normal: rtIsFront ? rtOutward : rtScale(rtOutward, -1),
+        frontFace: rtIsFront, material: rtSphere.material
+      };
+      rtClosest = rtRoot;
+    }
+    return rtBest;
+  }
+  function rtDirectLight(rtScene, rtRecord) {
+    var rtToLight = rtSub(rtScene.lightPos, rtRecord.point);
+    var rtDistance = rtLen(rtToLight);
+    var rtLightDir = rtScale(rtToLight, 1 / rtDistance);
+    var rtDiffuse = Math.max(0, rtDot(rtRecord.normal, rtLightDir));
+    if (rtDiffuse <= 0) { return rtVec(0, 0, 0); }
+    var rtShadowOrigin = rtAdd(rtRecord.point, rtScale(rtRecord.normal, rtEps));
+    var rtShadowHit = rtHitScene(rtScene, rtShadowOrigin, rtLightDir, rtEps, rtDistance - rtEps);
+    if (rtShadowHit) {
+      if (rtShadowHit.material.type !== "glass") { return rtVec(0, 0, 0); }
+      rtDiffuse *= 0.55;
+    }
+    var rtAttenuation = rtScene.lightIntensity / (1 + 0.012 * rtDistance * rtDistance);
+    return rtScale(rtScene.lightColor, rtDiffuse * rtAttenuation);
+  }
+  var rtRayCount = 0;
+  function rtTrace(rtScene, rtOrigin, rtDirection, rtDepth, rtRng) {
+    rtRayCount++;
+    if (rtDepth <= 0) { return rtVec(0, 0, 0); }
+    var rtRecord = rtHitScene(rtScene, rtOrigin, rtDirection, rtEps, Infinity);
+    if (!rtRecord) {
+      var rtUnitDir = rtUnit(rtDirection);
+      var rtBlend = 0.5 * (rtUnitDir.y + 1);
+      return rtAdd(rtScale(rtScene.skyBottom, 1 - rtBlend), rtScale(rtScene.skyTop, rtBlend));
+    }
+    var rtMat = rtRecord.material;
+    if (rtMat.type === "diffuse") {
+      var rtScatter = rtAdd(rtRecord.normal, rtRandomUnit(rtRng));
+      if (Math.abs(rtScatter.x) < 1e-8 && Math.abs(rtScatter.y) < 1e-8 && Math.abs(rtScatter.z) < 1e-8) {
+        rtScatter = rtRecord.normal;
+      }
+      var rtDirect = rtDirectLight(rtScene, rtRecord);
+      var rtBounce = rtTrace(rtScene, rtRecord.point, rtScatter, rtDepth - 1, rtRng);
+      var rtLighting = rtAdd(rtVec(rtScene.ambient, rtScene.ambient, rtScene.ambient),
+        rtAdd(rtDirect, rtScale(rtBounce, 0.45)));
+      return rtMul(rtMat.albedo, rtLighting);
+    }
+    if (rtMat.type === "metal") {
+      var rtReflected = rtReflect(rtUnit(rtDirection), rtRecord.normal);
+      var rtScattered = rtAdd(rtReflected, rtScale(rtRandomSphere(rtRng), rtMat.fuzz));
+      if (rtDot(rtScattered, rtRecord.normal) <= 0) { return rtVec(0, 0, 0); }
+      var rtMetalDirect = rtDirectLight(rtScene, rtRecord);
+      var rtMetalBounce = rtTrace(rtScene, rtRecord.point, rtScattered, rtDepth - 1, rtRng);
+      return rtMul(rtMat.albedo, rtAdd(rtMetalBounce, rtScale(rtMetalDirect, 0.25)));
+    }
+    var rtRatio = rtRecord.frontFace ? 1 / rtMat.ior : rtMat.ior;
+    var rtUnitDirection = rtUnit(rtDirection);
+    var rtCos = Math.min(rtDot(rtScale(rtUnitDirection, -1), rtRecord.normal), 1);
+    var rtSin = Math.sqrt(Math.max(0, 1 - rtCos * rtCos));
+    var rtDir;
+    if (rtRatio * rtSin > 1 || rtSchlick(rtCos, rtRatio) > rtRng()) {
+      rtDir = rtReflect(rtUnitDirection, rtRecord.normal);
+    } else {
+      rtDir = rtRefract(rtUnitDirection, rtRecord.normal, rtRatio);
+    }
+    return rtMul(rtMat.albedo, rtTrace(rtScene, rtRecord.point, rtDir, rtDepth - 1, rtRng));
+  }
+  function rtCameraRay(rtU, rtV) {
+    var rtLookFrom = rtVec(0, 1.35, 5.6);
+    var rtLookAt = rtVec(0, 0.8, -1.2);
+    var rtAspect = rtWidth / rtHeight;
+    var rtTheta = 42 * Math.PI / 180;
+    var rtHeightView = 2 * Math.tan(rtTheta / 2);
+    var rtWidthView = rtAspect * rtHeightView;
+    var rtW = rtUnit(rtSub(rtLookFrom, rtLookAt));
+    var rtUAxis = rtUnit(rtCross(rtVec(0, 1, 0), rtW));
+    var rtVAxis = rtCross(rtW, rtUAxis);
+    var rtHorizontal = rtScale(rtUAxis, rtWidthView);
+    var rtVertical = rtScale(rtVAxis, rtHeightView);
+    var rtLowerLeft = rtSub(rtSub(rtSub(rtLookFrom, rtScale(rtHorizontal, 0.5)),
+      rtScale(rtVertical, 0.5)), rtW);
+    var rtDirection = rtSub(rtAdd(rtLowerLeft,
+      rtAdd(rtScale(rtHorizontal, rtU), rtScale(rtVertical, rtV))), rtLookFrom);
+    return { origin: rtLookFrom, direction: rtDirection };
+  }
+  function rtRenderRows(rtScene, rtImage, rtStartRow, rtEndRow, rtSamples, rtDepth) {
+    for (var rtRow = rtStartRow; rtRow < rtEndRow; rtRow++) {
+      var rtY = rtHeight - 1 - rtRow;
+      for (var rtX = 0; rtX < rtWidth; rtX++) {
+        var rtColor = rtVec(0, 0, 0);
+        for (var rtSample = 0; rtSample < rtSamples; rtSample++) {
+          var rtSeed = (rtX + 1) * 374761393 + (rtY + 1) * 668265263 + (rtSample + 1) * 2246822519;
+          var rtRng = rtMakeRng(rtSeed >>> 0);
+          var rtU = (rtX + rtRng()) / Math.max(1, rtWidth - 1);
+          var rtV = (rtY + rtRng()) / Math.max(1, rtHeight - 1);
+          var rtRay = rtCameraRay(rtU, rtV);
+          rtColor = rtAdd(rtColor, rtTrace(rtScene, rtRay.origin, rtRay.direction, rtDepth, rtRng));
+        }
+        rtColor = rtScale(rtColor, 1 / rtSamples);
+        var rtIndex = (rtRow * rtWidth + rtX) * 4;
+        rtImage.data[rtIndex] = Math.floor(255.999 * Math.sqrt(rtClamp(rtColor.x, 0, 1)));
+        rtImage.data[rtIndex + 1] = Math.floor(255.999 * Math.sqrt(rtClamp(rtColor.y, 0, 1)));
+        rtImage.data[rtIndex + 2] = Math.floor(255.999 * Math.sqrt(rtClamp(rtColor.z, 0, 1)));
+        rtImage.data[rtIndex + 3] = 255;
+      }
+    }
+  }
+  var rtCanvas = document.getElementById("rtCanvas");
+  var rtStatus = document.getElementById("rtStatus");
+  var rtProgressBar = document.getElementById("rtProgressBar");
+  var rtRenderButton = document.getElementById("rtRender");
+  var rtDownloadButton = document.getElementById("rtDownload");
+  var rtLightInput = document.getElementById("rtLight");
+  var rtLightValue = document.getElementById("rtLightValue");
+  var rtRendering = false;
+  function rtStartRender() {
+    if (rtRendering) { return; }
+    var rtContext = rtCanvas && rtCanvas.getContext ? rtCanvas.getContext("2d") : null;
+    if (!rtContext || !rtContext.createImageData) {
+      var rtFallback = document.getElementById("rtFallback");
+      if (rtFallback) { rtFallback.hidden = false; }
+      rtStatus.textContent = "Canvas unavailable in this browser.";
+      return;
+    }
+    var rtPreset = document.getElementById("rtScene").value;
+    var rtCenterMaterial = document.getElementById("rtMaterial").value;
+    var rtSamples = parseInt(document.getElementById("rtSamples").value, 10);
+    var rtDepth = parseInt(document.getElementById("rtDepth").value, 10);
+    var rtLightX = parseFloat(rtLightInput.value);
+    var rtScene = rtBuildScene(rtPreset, rtCenterMaterial, rtLightX);
+    var rtImage = rtContext.createImageData(rtWidth, rtHeight);
+    var rtRow = 0;
+    var rtStarted = Date.now();
+    rtRayCount = 0;
+    rtRendering = true;
+    rtRenderButton.disabled = true;
+    rtStatus.textContent = "Rendering...";
+    function rtChunk() {
+      var rtEnd = Math.min(rtHeight, rtRow + 15);
+      rtRenderRows(rtScene, rtImage, rtRow, rtEnd, rtSamples, rtDepth);
+      rtRow = rtEnd;
+      rtContext.putImageData(rtImage, 0, 0);
+      var rtPercent = Math.round(rtRow / rtHeight * 100);
+      rtProgressBar.style.width = rtPercent + "%";
+      rtStatus.textContent = "Rendering... " + rtPercent + "%";
+      if (rtRow < rtHeight) {
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(rtChunk);
+        } else {
+          setTimeout(rtChunk, 0);
+        }
+        return;
+      }
+      rtRendering = false;
+      rtRenderButton.disabled = false;
+      var rtElapsed = Date.now() - rtStarted;
+      rtStatus.textContent = "Rendered " + rtWidth + "x" + rtHeight + " with " + rtSamples +
+        " samples, depth " + rtDepth + ", " + rtRayCount + " rays in " + rtElapsed + " ms.";
+    }
+    rtChunk();
+  }
+  if (rtLightInput && rtLightInput.addEventListener) {
+    rtLightInput.addEventListener("input", function () {
+      rtLightValue.textContent = "x = " + parseFloat(rtLightInput.value).toFixed(1);
+    });
+  }
+  if (rtRenderButton && rtRenderButton.addEventListener) {
+    rtRenderButton.addEventListener("click", rtStartRender);
+  }
+  if (rtDownloadButton && rtDownloadButton.addEventListener) {
+    rtDownloadButton.addEventListener("click", function () {
+      if (!rtCanvas || !rtCanvas.toDataURL) {
+        rtStatus.textContent = "PNG download unavailable in this browser.";
+        return;
+      }
+      var rtLink = document.createElement("a");
+      rtLink.href = rtCanvas.toDataURL("image/png");
+      rtLink.download = "ray-tracer.png";
+      rtLink.click();
+      rtStatus.textContent = "PNG download started.";
+    });
+  }
+  if (typeof window !== "undefined") {
+    window.rtRayTracerDemo = {
+      buildScene: rtBuildScene,
+      renderRows: rtRenderRows,
+      width: rtWidth,
+      height: rtHeight,
+      rayCount: function () { return rtRayCount; },
+      resetRayCount: function () { rtRayCount = 0; }
+    };
+  }
+  rtStartRender();
+})();
+</script>
+</body>
+</html>
