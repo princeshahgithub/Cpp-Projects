@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P9 Tensor Autograd Engine - Demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.88em; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin:16px 0; }
+  .status { font-size:1rem; font-weight:600; min-height:1.4em; }
+  button.action { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:.95rem; cursor:pointer; margin:4px 6px 4px 0; }
+  button.action:hover { border-color: var(--accent); }
+  input, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; margin:4px 6px 4px 0; }
+  label { color:var(--muted); font-size:.9rem; margin-right:4px; }
+  .muted { color: var(--muted); }
+  .ta-grid { display:flex; gap:16px; flex-wrap:wrap; }
+  .ta-grid figure { margin:0; flex:1 1 300px; }
+  .ta-grid figcaption { color:var(--muted); font-size:.9rem; margin-top:6px; }
+  canvas.ta-view { width:100%; height:auto; display:block; border:1px solid var(--border); border-radius:10px; background:#0d1117; }
+  .jrv-badge { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 16px; margin:14px 0 0; }
+  #jrvBadgeCanvas { width:220px; height:84px; display:block; flex:none; }
+  .jrv-badge p { margin:0; color:var(--muted); font-size:.9rem; }
+  .jrv-badge strong { color:var(--text); }
+  footer { color: var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P9 &middot; Tensor Autograd Engine</h1>
+  <p class="sub">Demo mirroring the C++ tensor autograd engine: reverse-mode automatic differentiation training a neural network live in your browser.
+  <a href="index.html">Back to all projects</a> &middot;
+  <a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P9-Tensor-Autograd-Engine.cpp">View C++ code</a></p>
+  <div class="jrv-badge">
+    <canvas id="jrvBadgeCanvas" data-rank="9" aria-label="Rank pillar 9 of 10 highlighted"></canvas>
+    <p><strong>Rank P9 of 10 &middot; Expert</strong><br>Highlighted pillar among all ten projects, P1 to P10. Taller and brighter means higher ranking. <a href="index.html">See the full 3D ranking</a></p>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <p class="muted">A two-class spiral dataset, an MLP built from tensor ops (matmul, broadcast add, tanh, sigmoid, mean squared error), and gradients from reverse-mode autograd over the computation graph. Watch the decision boundary wrap around the spiral as loss falls.</p>
+    <div class="ta-grid">
+      <figure>
+        <canvas class="ta-view" id="taBoundary" width="360" height="360" aria-label="Decision boundary"></canvas>
+        <figcaption>Decision boundary with spiral points</figcaption>
+      </figure>
+      <figure>
+        <canvas class="ta-view" id="taLoss" width="360" height="360" aria-label="Training loss chart"></canvas>
+        <figcaption>Training loss by epoch</figcaption>
+      </figure>
+    </div>
+    <p class="status" id="taStatus">Ready to train.</p>
+    <p class="muted" id="taGradCheck">Gradient check: not run yet.</p>
+    <label for="taLr">Learning rate</label>
+    <select id="taLr">
+      <option value="0.003">0.003</option>
+      <option value="0.01" selected>0.01</option>
+      <option value="0.03">0.03</option>
+      <option value="0.1">0.1</option>
+    </select>
+    <label for="taHidden">Hidden units</label>
+    <select id="taHidden">
+      <option value="8">8</option>
+      <option value="16" selected>16</option>
+      <option value="24">24</option>
+    </select>
+    <label for="taEpochs">Epochs</label>
+    <select id="taEpochs">
+      <option value="500">500</option>
+      <option value="1500" selected>1500</option>
+      <option value="3000">3000</option>
+    </select>
+    <label for="taOptimizer">Optimizer</label>
+    <select id="taOptimizer">
+      <option value="adam" selected>Adam</option>
+      <option value="sgd">SGD momentum</option>
+    </select>
+    <br>
+    <button class="action" id="taTrain" type="button">Train</button>
+    <button class="action" id="taReset" type="button">Reset</button>
+    <p class="muted" id="taFallback" hidden>Canvas is unavailable in this browser, so the boundary cannot be shown. The C++ program prints the same boundary as ASCII art.</p>
+  </section>
+</main>
+<footer>
+  <p>This demo is a JavaScript recreation that mirrors the C++ program <code>P9-Tensor-Autograd-Engine.cpp</code> so you can try it in the browser. The <code>.cpp</code> file in the repository is the real project. Licensed under the MIT License.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=3"></script>
+<script src="rank-badge.js?v=3"></script>
+<script>
+"use strict";
+(function () {
+  var taSeed = 7;
+  function taRand() {
+    taSeed = (taSeed + 0x9e3779b9) >>> 0;
+    var z = taSeed;
+    z = Math.imul(z ^ (z >>> 16), 0x21f0aaad);
+    z = Math.imul(z ^ (z >>> 15), 0x735a2d97);
+    return ((z ^ (z >>> 15)) >>> 0) / 4294967296;
+  }
+  function taTensor(shape, data) {
+    return { shape: shape, data: data.slice(), grad: data.map(function () { return 0; }), parents: [], backwardFn: null };
+  }
+  function taNode(shape, data, parents, fn) {
+    var t = taTensor(shape, data);
+    t.parents = parents;
+    t.backwardFn = fn;
+    return t;
+  }
+  function taAccum(t, delta) {
+    for (var i = 0; i < delta.length; i++) t.grad[i] += delta[i];
+  }
+  function taMatmul(a, b) {
+    var m = a.shape[0], k = a.shape[1], n = b.shape[1];
+    var out = new Array(m * n).fill(0);
+    for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) {
+      var s = 0;
+      for (var t = 0; t < k; t++) s += a.data[i * k + t] * b.data[t * n + j];
+      out[i * n + j] = s;
+    }
+    return taNode([m, n], out, [a, b], function (g) {
+      var ga = new Array(m * k).fill(0), gb = new Array(k * n).fill(0);
+      for (var i2 = 0; i2 < m; i2++) for (var t2 = 0; t2 < k; t2++) {
+        var s2 = 0;
+        for (var j2 = 0; j2 < n; j2++) s2 += g[i2 * n + j2] * b.data[t2 * n + j2];
+        ga[i2 * k + t2] = s2;
+      }
+      for (var t3 = 0; t3 < k; t3++) for (var j3 = 0; j3 < n; j3++) {
+        var s3 = 0;
+        for (var i3 = 0; i3 < m; i3++) s3 += a.data[i3 * k + t3] * g[i3 * n + j3];
+        gb[t3 * n + j3] = s3;
+      }
+      taAccum(a, ga);
+      taAccum(b, gb);
+    });
+  }
+  function taAddBias(a, bias) {
+    var m = a.shape[0], n = a.shape[1];
+    var out = a.data.map(function (v, idx) { return v + bias.data[idx % n]; });
+    return taNode([m, n], out, [a, bias], function (g) {
+      var gb = new Array(n).fill(0);
+      for (var i = 0; i < g.length; i++) gb[i % n] += g[i];
+      taAccum(a, g.slice());
+      taAccum(bias, gb);
+    });
+  }
+  function taUnary(a, f, d) {
+    var out = a.data.map(f);
+    return taNode(a.shape.slice(), out, [a], function (g) {
+      taAccum(a, g.map(function (v, i) { return v * d(a.data[i], out[i]); }));
+    });
+  }
+  function taTanh(a) { return taUnary(a, Math.tanh, function (x, y) { return 1 - y * y; }); }
+  function taSigmoid(a) {
+    return taUnary(a, function (x) { return 1 / (1 + Math.exp(-x)); }, function (x, y) { return y * (1 - y); });
+  }
+  function taMse(pred, y) {
+    var n = pred.data.length;
+    var total = 0;
+    for (var i = 0; i < n; i++) total += Math.pow(pred.data[i] - y[i], 2);
+    return taNode([], [total / n], [pred], function (g) {
+      taAccum(pred, pred.data.map(function (v, idx) { return g[0] * 2 * (v - y[idx]) / n; }));
+    });
+  }
+  function taBackward(root) {
+    var topo = [];
+    var seen = new Set();
+    function visit(t) {
+      if (seen.has(t)) return;
+      seen.add(t);
+      t.parents.forEach(visit);
+      topo.push(t);
+    }
+    visit(root);
+    root.grad = root.data.map(function () { return 1; });
+    for (var i = topo.length - 1; i >= 0; i--) {
+      if (topo[i].backwardFn) topo[i].backwardFn(topo[i].grad);
+    }
+  }
+  function taGradCheck() {
+    var base = [0.3, -0.8, 1.2, 0.5, 0.9, -0.2];
+    function fn(data) {
+      var x = taTensor([2, 3], data);
+      var w = taTensor([3, 2], [0.4, -0.6, 0.9, 0.2, -0.3, 0.8]);
+      var h = taTanh(taMatmul(x, w));
+      var loss = taNode([], [h.data.reduce(function (s, v) { return s + v * v; }, 0)], [h], function (g) {
+        taAccum(h, h.data.map(function (v) { return g[0] * 2 * v; }));
+      });
+      return { x: x, loss: loss };
+    }
+    var built = fn(base);
+    taBackward(built.loss);
+    var maxErr = 0;
+    var eps = 1e-6;
+    for (var i = 0; i < base.length; i++) {
+      var plus = base.slice(); plus[i] += eps;
+      var minus = base.slice(); minus[i] -= eps;
+      var numeric = (fn(plus).loss.data[0] - fn(minus).loss.data[0]) / (2 * eps);
+      maxErr = Math.max(maxErr, Math.abs(numeric - built.x.grad[i]));
+    }
+    return maxErr;
+  }
+  var taData = [];
+  var taLabels = [];
+  function taMakeData() {
+    taSeed = 7;
+    taData = [];
+    taLabels = [];
+    for (var c = 0; c < 2; c++) {
+      for (var i = 0; i < 100; i++) {
+        var t = i / 99;
+        var r = 0.15 + 0.85 * t;
+        var theta = t * Math.PI * 1.6 + c * Math.PI + (taRand() - 0.5) * 0.12;
+        taData.push(r * Math.sin(theta), r * Math.cos(theta));
+        taLabels.push(c);
+      }
+    }
+  }
+  var taParams = [];
+  var taHidden = 16;
+  function taInit(hidden) {
+    taHidden = hidden;
+    taSeed = 1234;
+    function layer(fin, fout) {
+      var limit = Math.sqrt(6 / (fin + fout));
+      var w = [];
+      for (var i = 0; i < fin * fout; i++) w.push((taRand() * 2 - 1) * limit);
+      return [taTensor([fin, fout], w), taTensor([1, fout], new Array(fout).fill(0))];
+    }
+    var l1 = layer(2, hidden);
+    var l2 = layer(hidden, hidden);
+    var l3 = layer(hidden, 1);
+    taParams = [l1[0], l1[1], l2[0], l2[1], l3[0], l3[1]];
+  }
+  function taForward(x) {
+    var h = taTanh(taAddBias(taMatmul(x, taParams[0]), taParams[1]));
+    h = taTanh(taAddBias(taMatmul(h, taParams[2]), taParams[3]));
+    return taSigmoid(taAddBias(taMatmul(h, taParams[4]), taParams[5]));
+  }
+  function taPredict(px, py) {
+    return taForward(taTensor([1, 2], [px, py])).data[0];
+  }
+  var taBoundary = document.getElementById("taBoundary");
+  var taLossCanvas = document.getElementById("taLoss");
+  var taStatus = document.getElementById("taStatus");
+  var taGradEl = document.getElementById("taGradCheck");
+  var taFallback = document.getElementById("taFallback");
+  var taLossHistory = [];
+  function taDrawBoundary() {
+    if (!taBoundary || !taBoundary.getContext) return 0;
+    var ctx = taBoundary.getContext("2d");
+    if (!ctx) { if (taFallback) taFallback.hidden = false; return 0; }
+    var size = taBoundary.width;
+    var cell = 6;
+    var painted = 0;
+    for (var py = 0; py < size; py += cell) {
+      for (var px = 0; px < size; px += cell) {
+        var x = (px / size) * 2.4 - 1.2;
+        var y = 1.2 - (py / size) * 2.4;
+        var p = taPredict(x, y);
+        ctx.fillStyle = p >= 0.5 ? "rgba(88,166,255,0.55)" : "rgba(248,81,73,0.45)";
+        ctx.fillRect(px, py, cell, cell);
+        painted++;
+      }
+    }
+    for (var i = 0; i < taLabels.length; i++) {
+      var sx = ((taData[i * 2] + 1.2) / 2.4) * size;
+      var sy = ((1.2 - taData[i * 2 + 1]) / 2.4) * size;
+      ctx.fillStyle = taLabels[i] === 1 ? "#58a6ff" : "#f85149";
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return painted;
+  }
+  function taDrawLoss() {
+    if (!taLossCanvas || !taLossCanvas.getContext) return;
+    var ctx = taLossCanvas.getContext("2d");
+    if (!ctx) return;
+    var w = taLossCanvas.width, h = taLossCanvas.height;
+    ctx.fillStyle = "#0d1117";
+    ctx.fillRect(0, 0, w, h);
+    if (taLossHistory.length < 2) return;
+    var maxLoss = Math.max.apply(null, taLossHistory);
+    ctx.strokeStyle = "#3fb950";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    taLossHistory.forEach(function (loss, i) {
+      var x = (i / (taLossHistory.length - 1)) * (w - 20) + 10;
+      var y = h - 20 - (loss / maxLoss) * (h - 40);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "14px system-ui, sans-serif";
+    ctx.fillText("loss " + taLossHistory[taLossHistory.length - 1].toFixed(6), 14, 24);
+  }
+  function taAccuracy() {
+    var pred = taForward(taTensor([200, 2], taData));
+    var correct = 0;
+    for (var i = 0; i < 200; i++) {
+      if ((pred.data[i] >= 0.5 ? 1 : 0) === taLabels[i]) correct++;
+    }
+    return correct / 200;
+  }
+  var taTraining = false;
+  function taTrain() {
+    if (taTraining) return;
+    var lr = parseFloat(document.getElementById("taLr").value);
+    var hidden = parseInt(document.getElementById("taHidden").value, 10);
+    var epochs = parseInt(document.getElementById("taEpochs").value, 10);
+    var optimizer = document.getElementById("taOptimizer").value;
+    taInit(hidden);
+    taLossHistory = [];
+    var m = taParams.map(function (p) { return p.data.map(function () { return 0; }); });
+    var v = taParams.map(function (p) { return p.data.map(function () { return 0; }); });
+    var velocity = taParams.map(function (p) { return p.data.map(function () { return 0; }); });
+    var epoch = 0;
+    var firstLoss = null;
+    taTraining = true;
+    function chunk() {
+      var steps = Math.min(50, epochs - epoch);
+      for (var s = 0; s < steps; s++) {
+        epoch++;
+        var pred = taForward(taTensor([200, 2], taData));
+        var loss = taMse(pred, taLabels);
+        if (firstLoss === null) firstLoss = loss.data[0];
+        taLossHistory.push(loss.data[0]);
+        taParams.forEach(function (p) { p.grad = p.data.map(function () { return 0; }); });
+        taBackward(loss);
+        taParams.forEach(function (p, pi) {
+          for (var j = 0; j < p.data.length; j++) {
+            var g = p.grad[j];
+            if (optimizer === "adam") {
+              m[pi][j] = 0.9 * m[pi][j] + 0.1 * g;
+              v[pi][j] = 0.999 * v[pi][j] + 0.001 * g * g;
+              var mHat = m[pi][j] / (1 - Math.pow(0.9, epoch));
+              var vHat = v[pi][j] / (1 - Math.pow(0.999, epoch));
+              p.data[j] -= lr * mHat / (Math.sqrt(vHat) + 1e-8);
+            } else {
+              velocity[pi][j] = 0.9 * velocity[pi][j] - lr * g;
+              p.data[j] += velocity[pi][j];
+            }
+          }
+        });
+      }
+      taDrawBoundary();
+      taDrawLoss();
+      var current = taLossHistory[taLossHistory.length - 1];
+      if (epoch < epochs) {
+        taStatus.textContent = "Training epoch " + epoch + " of " + epochs + ", loss " + current.toFixed(6) + ".";
+        setTimeout(chunk, 0);
+      } else {
+        taTraining = false;
+        var acc = taAccuracy();
+        taStatus.textContent = "Trained " + epochs + " epochs: loss " + firstLoss.toFixed(6) + " to " + current.toFixed(6) +
+          ", accuracy " + (acc * 100).toFixed(1) + "% on 200 spiral points.";
+      }
+    }
+    chunk();
+  }
+  taMakeData();
+  taInit(16);
+  var taErr = taGradCheck();
+  taGradEl.textContent = "Gradient check: max error " + taErr.toExponential(3) + " against finite differences (threshold 1e-6).";
+  taDrawBoundary();
+  taDrawLoss();
+  document.getElementById("taTrain").addEventListener("click", taTrain);
+  document.getElementById("taReset").addEventListener("click", function () {
+    if (taTraining) return;
+    taInit(parseInt(document.getElementById("taHidden").value, 10));
+    taLossHistory = [];
+    taDrawBoundary();
+    taDrawLoss();
+    taStatus.textContent = "Reset. Ready to train.";
+  });
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { gradCheck: taGradCheck, trainSync: function () {
+      taMakeData();
+      taInit(16);
+      var lr = 0.01;
+      var m = taParams.map(function (p) { return p.data.map(function () { return 0; }); });
+      var v = taParams.map(function (p) { return p.data.map(function () { return 0; }); });
+      var first = null, last = null;
+      for (var epoch = 1; epoch <= 1500; epoch++) {
+        var pred = taForward(taTensor([200, 2], taData));
+        var loss = taMse(pred, taLabels);
+        if (first === null) first = loss.data[0];
+        last = loss.data[0];
+        taParams.forEach(function (p) { p.grad = p.data.map(function () { return 0; }); });
+        taBackward(loss);
+        taParams.forEach(function (p, pi) {
+          for (var j = 0; j < p.data.length; j++) {
+            var g = p.grad[j];
+            m[pi][j] = 0.9 * m[pi][j] + 0.1 * g;
+            v[pi][j] = 0.999 * v[pi][j] + 0.001 * g * g;
+            p.data[j] -= lr * (m[pi][j] / (1 - Math.pow(0.9, epoch))) / (Math.sqrt(v[pi][j] / (1 - Math.pow(0.999, epoch))) + 1e-8);
+          }
+        });
+      }
+      return { firstLoss: first, finalLoss: last, accuracy: taAccuracy(), painted: taDrawBoundary() };
+    } };
+  }
+})();
+</script>
+</body>
+</html>

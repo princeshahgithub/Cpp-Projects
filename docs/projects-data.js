@@ -91,14 +91,14 @@
     },
     {
       rank: 9,
-      name: "Upcoming Project",
+      name: "Tensor Autograd Engine",
       level: "Expert",
       tier: 6,
-      status: "upcoming",
-      code: "",
-      demo: "",
-      description: "To be decided step by step with Prince.",
-      tags: ["upcoming"]
+      status: "complete",
+      code: "P9-Tensor-Autograd-Engine.cpp",
+      demo: "tensor-autograd.html",
+      description: "Tensor library with broadcasting and reverse-mode automatic differentiation, SGD and Adam optimizers, and MLPs trained on XOR and a two-class spiral, verified by finite-difference gradient checks.",
+      tags: ["autograd", "tensors", "neural networks"]
     },
     {
       rank: 10,
