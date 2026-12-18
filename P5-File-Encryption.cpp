@@ -1,4 +1,3 @@
-// #6
 #include <cctype>
 #include <cstdint>
 #include <fstream>

@@ -1,4 +1,3 @@
-// #10
 #include <algorithm>
 #include <chrono>
 #include <cmath>
