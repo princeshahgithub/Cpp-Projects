@@ -102,14 +102,14 @@
     },
     {
       rank: 10,
-      name: "Upcoming Project",
+      name: "Raft Consensus Simulator",
       level: "Expert+",
       tier: 7,
-      status: "upcoming",
-      code: "",
-      demo: "",
-      description: "To be decided step by step with Prince.",
-      tags: ["upcoming"]
+      status: "complete",
+      code: "P10-Raft-Consensus-Simulator.cpp",
+      demo: "raft-consensus.html",
+      description: "Discrete-event Raft simulation with leader election, log replication, majority commit, partitions, crash recovery, and safety invariant checking after every event.",
+      tags: ["consensus", "distributed systems", "simulation"]
     }
   ];
   var cpdData = {
