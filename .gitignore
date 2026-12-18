@@ -12,3 +12,4 @@ model.txt
 decrypted_*
 .vscode/
 .idea/
+node_modules/

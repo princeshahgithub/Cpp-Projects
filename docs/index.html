@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C++ Projects - Basic to Expert</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.85em; }
+  footer { color: var(--muted); font-size:.9rem; }
+
+  .progress { background: var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin:20px 0; }
+  .bar { height:10px; background:#21262d; border-radius:5px; overflow:hidden; }
+  .bar > div { height:100%; width:100%; background:var(--green); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; display:flex; flex-direction:column; gap:8px; }
+  .card h2 { margin:0; font-size:1.1rem; }
+  .level { align-self:flex-start; font-size:.75rem; padding:2px 10px; border-radius:999px; border:1px solid var(--accent); color:var(--accent); }
+  .card p { color:var(--muted); margin:0; flex:1; }
+  .links { display:flex; gap:12px; flex-wrap:wrap; }
+  .demo { font-weight:600; color:var(--green); }
+  .upcoming { opacity:.65; }
+  .jrv-hero { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin:20px 0 4px; }
+  .jrv-hero h2 { margin:0 0 4px; font-size:1.15rem; }
+  #jrvHeroCanvas { width:100%; height:320px; display:block; touch-action:none; cursor:grab; }
+  #jrvHeroCanvas:active { cursor:grabbing; }
+  .jrv-info { color:var(--text); min-height:1.4em; margin:8px 0 4px; font-weight:600; }
+  .jrv-legend { color:var(--muted); font-size:.88rem; margin:4px 0 0; }
+  .jrv-legend .sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 4px 0 10px; vertical-align:middle; }
+  .controls { display:flex; gap:12px; flex-wrap:wrap; margin:16px 0 8px; }
+  .controls input, .controls select { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font:inherit; }
+  .controls input { flex:1; min-width:220px; }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; }
+  .tag { font-size:.72rem; padding:2px 8px; border-radius:999px; background:#21262d; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>C++ Programming Projects</h1>
+  <p class="sub">Ten C++ projects in increasing difficulty, from basic to expert, by
+  <a href="https://github.com/princeshahgithub">Prince Shah</a>.
+  Source code: <a href="https://github.com/princeshahgithub/Cpp-Projects">github.com/princeshahgithub/Cpp-Projects</a></p>
+  <section class="jrv-hero" id="jrvHero" aria-label="3D project ranking visualization">
+    <h2>Project ranking in 3D</h2>
+    <p class="sub">All ten projects as pillars in rank order, P1 on the left to P10 on the right. Drag to orbit.</p>
+    <canvas id="jrvHeroCanvas"></canvas>
+    <p class="jrv-info" id="jrvHeroInfo">Hover or tap a pillar. Taller and brighter means higher ranking. Click a completed project to open it.</p>
+    <p class="jrv-legend">Ranking scale:<span class="sw" style="background:#3fb950"></span>Basic<span class="sw" style="background:#58a6ff"></span>Intermediate<span class="sw" style="background:#7c6cf0"></span>Advanced<span class="sw" style="background:#e05d8f"></span>Expert<span class="sw" style="background:#f0b429"></span>Expert+ &middot; Solid glowing pillars with orbs are complete (P1 to P7); wireframe pillars are upcoming (P8 to P10).</p>
+  </section>
+</header>
+<main>
+  <div id="showcaseRoot"></div>
+  <div id="staticFallback">
+  <div class="progress">
+  <strong>Progress: 7 of 10 projects</strong>
+  <div class="bar" role="progressbar" aria-valuenow="7" aria-valuemin="0" aria-valuemax="10"><div style="width:70%"></div></div>
+  <p class="sub">P1 to P7 are complete. P8 to P10 follow step by step, advanced to expert.</p>
+  </div>
+  <div class="grid">
+<section class="card" id="card-p1"><span class="level">P1 &middot; Basic</span><h2>Student Attendance System</h2><p>Student records with duplicate roll checks, full names, present and total days, attendance percentage, and file persistence. Concepts: structs, vectors, file persistence.</p><div class="links"><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P1-Student-Attendance-System.cpp">View C++ code</a></div></section>
+<section class="card" id="card-p2"><span class="level">P2 &middot; Basic</span><h2>Railway Ticket Reservation System</h2><p>Train ticket booking and cancellation with date validation, fares in paise, multi-word stations, and persistence across restarts. Concepts: booking, date validation, persistence.</p><div class="links"><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P2-Railway-Ticket-Reservation-System.cpp">View C++ code</a></div></section>
+<section class="card" id="card-p3"><span class="level">P3 &middot; Basic</span><h2>Expense Tracker</h2><p>Expenses with category and monthly reports, maps, money in paise, delete, and persistence. Concepts: maps, reports, money math.</p><div class="links"><a class="demo" href="expense-tracker.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P3-Expense-Tracker.cpp">View C++ code</a></div></section>
+<section class="card" id="card-p4"><span class="level">P4 &middot; Intermediate</span><h2>Quiz Game</h2><p>Ten seeded C++ questions, shuffled no-repeat rounds of five, validated answers, and a sorted persistent scoreboard. Concepts: shuffle, scoreboard, validation.</p><div class="links"><a class="demo" href="quiz-game.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P4-Quiz-Game.cpp">View C++ code</a></div></section>
+<section class="card" id="card-p5"><span class="level">P5 &middot; Intermediate</span><h2>File Encryption</h2><p>XOR keystream file encryption with an integrity checksum that detects wrong keys and tampering. A learning exercise, not secure encryption. Concepts: XOR keystream, checksum, binary files.</p><div class="links"><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P5-File-Encryption.cpp">View C++ code</a></div></section>
+<section class="card" id="card-p6"><span class="level">P6 &middot; Advanced</span><h2>Scientific Calculator</h2><p>Recursive descent expression parser with precedence, parentheses, power, modulo, functions, constants, history, and specific domain errors. Concepts: parser, precedence, functions.</p><div class="links"><a class="demo" href="scientific-calculator.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P6-Scientific-Calculator.cpp">View C++ code</a></div></section>
+<section class="card" id="card-p7"><span class="level">P7 &middot; Advanced</span><h2>Grade Predictor</h2><p>Linear regression by gradient descent on a synthetic dataset, feature normalization, clamped predictions, and MAE and R2 training metrics. Concepts: gradient descent, regression, normalization.</p><div class="links"><a class="demo" href="grade-predictor.html">Live demo</a><a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P7-Grade-Predictor.cpp">View C++ code</a></div></section>
+<section class="card upcoming" id="card-p8"><span class="level">P8 &middot; Advanced+ &middot; Upcoming</span><h2>Upcoming Project</h2><p>To be decided step by step with Prince. Concepts: upcoming.</p><div class="links"></div></section>
+<section class="card upcoming" id="card-p9"><span class="level">P9 &middot; Expert &middot; Upcoming</span><h2>Upcoming Project</h2><p>To be decided step by step with Prince. Concepts: upcoming.</p><div class="links"></div></section>
+<section class="card upcoming" id="card-p10"><span class="level">P10 &middot; Expert+ &middot; Upcoming</span><h2>Upcoming Project</h2><p>To be decided step by step with Prince. Concepts: upcoming.</p><div class="links"></div></section>
+  </div>
+  <p class="sub">Static project list. With JavaScript and the React CDN available, this list is replaced by a searchable, filterable React view driven by the shared project data.</p>
+  </div>
+  <noscript><p class="sub">JavaScript is disabled, so the static project list above is shown. All project and demo links still work.</p></noscript>
+</main>
+<footer>
+  <p>Demos are JavaScript recreations that mirror the C++ programs so you can try them in the browser. The <code>.cpp</code> files in the repository are the real projects. Licensed under the MIT License.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=1"></script>
+<script src="rank-badge.js?v=1"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="showcase-app.js?v=1"></script>
+</body>
+</html>

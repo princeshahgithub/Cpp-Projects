@@ -1,0 +1,7 @@
+{
+  "name": "cpp-projects",
+  "private": true,
+  "scripts": {
+    "validate": "node tools/validate-site.js"
+  }
+}

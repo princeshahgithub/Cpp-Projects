@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P4 Quiz Game - Demo</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header, main, footer { max-width: 820px; margin: 0 auto; padding: 24px 20px; }
+  h1 { margin-bottom: 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { background:#21262d; padding:2px 6px; border-radius:6px; font-size:.88em; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin:16px 0; }
+  .status { font-size:1.05rem; font-weight:600; min-height:1.4em; }
+  button.action { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:.95rem; cursor:pointer; margin:4px 6px 4px 0; }
+  button.action:hover { border-color: var(--accent); }
+  button.action:disabled { opacity:.45; cursor:default; }
+  input, select { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; margin:4px 6px 4px 0; }
+  label { color:var(--muted); font-size:.9rem; margin-right:4px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:7px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  .muted { color:var(--muted); }
+  .jrv-badge { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 16px; margin:14px 0 0; }
+  #jrvBadgeCanvas { width:220px; height:84px; display:block; flex:none; }
+  .jrv-badge p { margin:0; color:var(--muted); font-size:.9rem; }
+  .jrv-badge strong { color:var(--text); }
+  footer { color: var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P4 &middot; Quiz Game</h1>
+  <p class="sub">Playable demo mirroring the C++ quiz: the same ten seeded questions, shuffled no-repeat rounds of five, sorted scoreboard.
+  <a href="index.html">Back to all projects</a> &middot;
+  <a href="https://github.com/princeshahgithub/Cpp-Projects/blob/main/P4-Quiz-Game.cpp">View C++ code</a></p>
+  <div class="jrv-badge">
+    <canvas id="jrvBadgeCanvas" data-rank="4" aria-label="Rank pillar 4 of 10 highlighted"></canvas>
+    <p><strong>Rank P4 of 10 &middot; Intermediate</strong><br>Highlighted pillar among all ten projects, P1 to P10. Taller and brighter means higher ranking. <a href="index.html">See the full 3D ranking</a></p>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <p class="status" id="qzStatus">Five questions per round, drawn without repeats from the same ten seeded questions as the C++ program.</p>
+    <p id="qzQuestion" class="muted">Press start when ready.</p>
+    <div id="qzOptions"></div>
+    <button class="action" id="qzStart" type="button">Start round</button>
+  </section>
+  <section class="panel">
+    <h2>Scoreboard</h2>
+    <p class="muted" id="qzBoard">No rounds played yet in this demo session.</p>
+  </section>
+</main>
+<footer>
+  <p>This demo is a JavaScript recreation that mirrors the C++ program <code>P4-Quiz-Game.cpp</code> so you can try it in the browser. The <code>.cpp</code> file in the repository is the real project. Licensed under the MIT License.</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="projects-data.js?v=1"></script>
+<script src="rank-badge.js?v=1"></script>
+<script>
+"use strict";
+(function () {
+  var qzQuestions = [
+    { text: "Which keyword creates a class in C++?", options: ["class", "struct only", "object", "define"], answer: 0 },
+    { text: "Which header is used for input and output streams?", options: ["vector", "iostream", "string", "cmath"], answer: 1 },
+    { text: "What does STL stand for?", options: ["Standard Template Library", "Simple Type Language", "Static Tool Library", "Standard Text Layout"], answer: 0 },
+    { text: "Which container stores key-value pairs sorted by key?", options: ["vector", "queue", "map", "stack"], answer: 2 },
+    { text: "Which operator accesses a member through a pointer?", options: ["dot", "arrow", "scope", "comma"], answer: 1 },
+    { text: "What is the size of a char in C++?", options: ["1 byte", "2 bytes", "4 bytes", "8 bytes"], answer: 0 },
+    { text: "Which keyword prevents a variable from being modified?", options: ["static", "const", "mutable", "inline"], answer: 1 },
+    { text: "Which loop checks its condition after the first iteration?", options: ["for", "while", "do while", "range for"], answer: 2 },
+    { text: "Which function is the entry point of a C++ program?", options: ["start", "run", "main", "init"], answer: 2 },
+    { text: "Which smart pointer expresses unique ownership?", options: ["shared_ptr", "weak_ptr", "unique_ptr", "auto_ptr"], answer: 2 }
+  ];
+  var qzOrder = [];
+  var qzRound = 0;
+  var qzScore = 0;
+  var qzScores = [];
+  var qzStatus = document.getElementById("qzStatus");
+  var qzQuestion = document.getElementById("qzQuestion");
+  var qzOptions = document.getElementById("qzOptions");
+  var qzStart = document.getElementById("qzStart");
+  var qzBoard = document.getElementById("qzBoard");
+  function qzShow() {
+    var qzQ = qzQuestions[qzOrder[qzRound]];
+    qzStatus.textContent = "Question " + (qzRound + 1) + " of 5. Score so far: " + qzScore + ".";
+    qzQuestion.textContent = qzQ.text;
+    qzOptions.innerHTML = "";
+    qzQ.options.forEach(function (qzOpt, qzI) {
+      var qzBtn = document.createElement("button");
+      qzBtn.type = "button";
+      qzBtn.className = "action";
+      qzBtn.textContent = "ABCD".charAt(qzI) + ". " + qzOpt;
+      qzBtn.addEventListener("click", function () { qzAnswer(qzI); });
+      qzOptions.appendChild(qzBtn);
+    });
+  }
+  function qzAnswer(qzI) {
+    var qzQ = qzQuestions[qzOrder[qzRound]];
+    var qzRight = qzI === qzQ.answer;
+    if (qzRight) { qzScore += 1; }
+    qzRound += 1;
+    if (qzRound >= 5) {
+      qzScores.push(qzScore);
+      qzScores.sort(function (qzA, qzB) { return qzB - qzA; });
+      qzStatus.textContent = (qzRight ? "Correct. " : "Wrong. ") + "Round finished. Final score: " + qzScore + " of 5.";
+      qzQuestion.textContent = "Press start for another shuffled round.";
+      qzOptions.innerHTML = "";
+      qzBoard.textContent = "Session scores, best first: " + qzScores.join(", ") + ".";
+      qzStart.disabled = false;
+      return;
+    }
+    qzShow();
+    qzStatus.textContent = (qzRight ? "Correct. " : "Wrong, correct answer was " + "ABCD".charAt(qzQ.answer) + ". ") + qzStatus.textContent;
+  }
+  qzStart.addEventListener("click", function () {
+    qzOrder = qzQuestions.map(function (qzQ, qzI) { return qzI; });
+    for (var qzI = qzOrder.length - 1; qzI > 0; qzI -= 1) {
+      var qzJ = Math.floor(Math.random() * (qzI + 1));
+      var qzTmp = qzOrder[qzI];
+      qzOrder[qzI] = qzOrder[qzJ];
+      qzOrder[qzJ] = qzTmp;
+    }
+    qzRound = 0;
+    qzScore = 0;
+    qzStart.disabled = true;
+    qzShow();
+  });
+})();
+</script>
+</body>
+</html>
