@@ -1,0 +1,14 @@
+*.exe
+*.out
+*.o
+*.obj
+attendance.txt
+tickets.txt
+expenses.txt
+quiz-scores.txt
+model.txt
+*.enc
+*.dec
+decrypted_*
+.vscode/
+.idea/
